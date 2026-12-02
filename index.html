@@ -101,12 +101,12 @@ summary{font-size:.86rem;font-weight:800;cursor:pointer}
   <div class="fg"><button type="button" id="bBar" class="bp">Barkod Oku</button></div>
   <div class="fg"><button type="button" id="bIng" class="bo">📷 İçindekileri Oku</button>
    <input type="file" id="photoIng" accept="image/*" capture="environment" hidden>
-   <p class="sub" style="margin:6px 0 0">Telefonun kamerası açılır; çektikten sonra içindekiler yazısının üzerine dikdörtgen çizersin.</p></div>
+   <p class="sub" style="margin:6px 0 0">Telefonun kamerası açılır; fotoğrafı çekip onaylayınca metin otomatik okunur ve analiz edilir.</p></div>
   <div class="fg"><label class="fl" for="manual">Barkodu elle gir</label>
    <div class="row"><input type="tel" id="manual" inputmode="numeric" placeholder="Örn. 8690504..." maxlength="14"><button type="button" id="bMan" class="bs">Ara</button></div></div>
-  <div class="fg" style="margin-bottom:0"><label class="fl">Canlı kamera açılmıyorsa telefonun kamerasıyla fotoğraf çek</label>
-   <label class="bo" style="display:block;text-align:center;margin-bottom:8px">📷 Barkodu Fotoğrafla<input type="file" id="photoBar" accept="image/*" capture="environment" hidden></label>
-   <p class="sub" style="margin:8px 0 0">Fotoğrafta barkod görünüyorsa ürün otomatik bulunup içindekiler getirilir. Barkod yoksa yazının olduğu alanı seçip okutursun.</p></div>
+  <div id="barFb" class="fg hidden" style="margin-bottom:0">
+   <label class="bo" style="display:block;text-align:center">📷 Barkodu Fotoğrafla<input type="file" id="photoBar" accept="image/*" capture="environment" hidden></label>
+   <p class="sub" style="margin:6px 0 0">Barkod canlı okunamadı. Fotoğrafını çekersen ürün otomatik bulunur.</p></div>
   <div id="strip" class="st hidden" role="status"></div>
  </div>
 </section>
@@ -357,6 +357,7 @@ function stopCam(){
   $("guide").classList.add("hidden"); $("camPh").classList.remove("hidden");
   $("bBar").textContent="Barkod Oku";
 }
+function showBarFb(){ $("barFb").classList.remove("hidden"); }
 function camErr(e){
   const n=(e&&e.name)||"";
   if(n==="NotAllowedError"||n==="SecurityError"||/denied/i.test(e&&e.message||"")){
@@ -378,6 +379,7 @@ async function openCam(){
 }
 $("bBar").onclick=async()=>{
   if(mode==="bar"){stopCam();status("");return;}
+  $("barFb").classList.add("hidden");
   stopCam(); status("Kamera açılıyor...","working");
   try{
     await openCam(); mode="bar";
@@ -386,10 +388,11 @@ $("bBar").onclick=async()=>{
     const v=$("vid"),c=$("cv"),ctx=c.getContext("2d");
     const nat=("BarcodeDetector" in window)?new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]}):null;
     const fb=(!nat&&window.Html5Qrcode)?new Html5Qrcode("hq"):null;
-    if(!nat&&!fb){stopCam();return status("Barkod okuyucu yüklenemedi. Elle barkod girebilir veya fotoğraf yükleyebilirsin.","error");}
-    let busy=false;
+    if(!nat&&!fb){stopCam();showBarFb();return status("Barkod okuyucu yüklenemedi. Fotoğraf çekmeyi veya elle girmeyi dene.","error");}
+    let busy=false; const t0=Date.now();
     timer=setInterval(async()=>{
       if(mode!=="bar"||busy||v.readyState<2) return; busy=true;
+      if(Date.now()-t0>10000&&$("barFb").classList.contains("hidden")){showBarFb();status("Barkod okunamıyor. Yaklaşıp düz tut ya da aşağıdan fotoğrafını çek.","working");}
       try{
         let code=null;
         if(nat){const r=await nat.detect(v); if(r&&r[0]&&r[0].rawValue) code=r[0].rawValue;}
@@ -401,7 +404,7 @@ $("bBar").onclick=async()=>{
         if(code){stopCam();await onCode(code.trim());}
       }catch(_){}finally{busy=false;}
     },nat?350:700);
-  }catch(e){stopCam();status(camErr(e),"error");}
+  }catch(e){stopCam();showBarFb();status(camErr(e),"error");}
 };
 $("bIng").onclick=()=>{T.pending=null;stopCam();status("");$("photoIng").click();};
 function loadPhoto(e,cb,max=2000){
@@ -429,7 +432,7 @@ $("photoBar").onchange=e=>loadPhoto(e,async c=>{
   status("Barkod aranıyor...","working");
   const code=await decodeBarcode(c);
   if(code) onCode(code.trim());
-  else status("Fotoğraftan barkod okunamadı. Barkodu daha yakından, düz ve net çekmeyi dene ya da numarayı elle yaz.","error");
+  else{ showBarFb(); status("Fotoğraftan barkod okunamadı. Barkodu daha yakından, düz ve net çekmeyi dene ya da numarayı elle yaz.","error");}
 });
 function prepOcr(src){
   const c=document.createElement("canvas"); c.width=src.width; c.height=src.height;
@@ -463,6 +466,7 @@ async function runOcr(canvas){
       result(pt?pt.title:"Kameradan Okunan Etiket",null,pt?pt.code:"",pt?pt.extra:null);
       $("s3i").value=raw;
       $("s3a").innerHTML=`<div class="ip" style="background:var(--ib)">${esc(OCR_TIP)}<br><br>Okunan ham metin aşağıda; yanlışları düzeltip <em>Yeniden Analiz Et</em>'e basabilirsin.</div>`;
+      if(T.cv){$("s3a").insertAdjacentHTML("beforeend",'<button type="button" class="bo" id="s3sel" style="margin-top:8px">✂️ Yazıyı elle seçip tekrar oku</button>'); $("s3sel").onclick=()=>openCrop(T.cv,"İçindekiler yazısının üzerine dikdörtgen çiz.");}
     }else{
       const pt=T.pending, ing=cutIngredients(raw);
       result(pt?pt.title:"Kameradan Okunan Etiket",ing,pt?pt.code:"",pt?pt.extra:null);
@@ -489,7 +493,7 @@ function offIng(p){
   return null;
 }
 async function onCode(code,ocrCv){
-  T.pending=null;
+  T.pending=null; $("barFb").classList.add("hidden");
   status(`Barkod okundu (${code}), ürün aranıyor...`,"working");
   const known=LOCAL_DB[code]||getP(code);
   if(known){status("");return result(known.title,known.ingredients,code,null);}
@@ -551,7 +555,7 @@ function result(title,ing,code,extra){
   if(!ing&&!det.length){
     b.className="badge info"; b.textContent="Analiz yapılamadı";
     const pn=T.pending;
-    const msg=pn?(pn.fail?"Ürün bilgisine ulaşılamadı; internet bağlantını kontrol et ya da etiketi fotoğraflayıp okut.":"Bu barkod için içindekiler kayıtlı değil. Etiketi fotoğraflayıp içindekiler yazısını seçersen okunur ve bu ürüne kaydedilir; sonraki taramada otomatik gelir."):"İçindekiler okunamadı veya kayıtlı değil. Işıklı ortamda yaklaşıp yeniden dene, fotoğraf yükle ya da aşağıya içindekileri elle yazıp <em>Yeniden Analiz Et</em>'e bas.";
+    const msg=pn?(pn.fail?"Ürün bilgisine ulaşılamadı; internet bağlantını kontrol et ya da etiketi fotoğraflayıp okut.":"Bu barkod için içindekiler kayıtlı değil. Etiketi fotoğraflarsan içindekiler okunur ve bu ürüne kaydedilir; sonraki taramada otomatik gelir."):"İçindekiler okunamadı veya kayıtlı değil. Işıklı ortamda yaklaşıp yeniden dene, fotoğraf yükle ya da aşağıya içindekileri elle yazıp <em>Yeniden Analiz Et</em>'e bas.";
     area.innerHTML=`<div class="ip" style="background:var(--ib)">${msg} Bu durumda ürünün güvenli olduğu anlamına gelmez.</div>`;
     area.insertAdjacentHTML("beforeend",'<button type="button" class="bo" id="s3ph">📷 İçindekileri Fotoğrafla</button>');
     $("s3ph").onclick=()=>{show("screen-2");$("photoIng").click();};
@@ -598,11 +602,9 @@ function putP(c,v){try{const o=JSON.parse(localStorage.getItem(PK))||{};o[c]=v;l
 
 /* ===== İçindekiler akışı: önce barkod, bulunamazsa seçmeli OCR ===== */
 async function ingredientFlow(c){
-  if(T.pending){status("");return openCrop(c,"İçindekiler yazısının üzerine dikdörtgen çiz; bu ürüne kaydedilecek.");}
-  status("Fotoğrafta barkod aranıyor...","working");
-  const code=await decodeBarcode(c);
-  if(code) return onCode(code.trim(),c);
-  status(""); openCrop(c,"Barkod bulunamadı. İçindekiler yazısının üzerine parmağınla dikdörtgen çiz.");
+  const k=document.createElement("canvas"); k.width=c.width; k.height=c.height; k.getContext("2d").drawImage(c,0,0);
+  T.cv=k;               // okuma başarısız olursa "yazıyı elle seç" yedeği için
+  runOcr(c);            // fotoğraf çekilince doğrudan okunur ve analiz edilir
 }
 const crop={src:null,rect:null,sc:1};
 function openCrop(src,msg){
