@@ -101,7 +101,11 @@ summary{font-size:.86rem;font-weight:800;cursor:pointer}
   <div class="fg"><button type="button" id="bBar" class="bp">Barkod Oku</button></div>
   <div class="fg"><button type="button" id="bIng" class="bo">📷 İçindekileri Oku</button>
    <input type="file" id="photoIng" accept="image/*" capture="environment" hidden>
-   <p class="sub" style="margin:6px 0 0">Telefonun kamerası açılır; fotoğrafı çekip onaylayınca metin otomatik okunur ve analiz edilir.</p></div>
+   <p class="sub" style="margin:6px 0 0">Telefonun kamerası açılır; fotoğrafı çekip onaylayınca metin temizlenip analiz edilir.</p></div>
+  <div class="tg" style="margin:8px 0 12px">
+   <div><strong>Kırparak oku</strong><div style="color:var(--mu);font-size:.78rem">Sadece içindekiler alanını seçerek hatalı kelimeleri azalt</div></div>
+   <button type="button" id="ocrCropPref" class="sw" aria-pressed="true">Açık</button>
+  </div>
   <div class="fg"><label class="fl" for="manual">Barkodu elle gir</label>
    <div class="row"><input type="tel" id="manual" inputmode="numeric" placeholder="Örn. 8690504..." maxlength="14"><button type="button" id="bMan" class="bs">Ara</button></div></div>
   <div id="barFb" class="fg hidden" style="margin-bottom:0">
@@ -184,11 +188,10 @@ summary{font-size:.86rem;font-weight:800;cursor:pointer}
 <div id="hq" class="hidden"></div>
 
 <script>
-/* ===== Ayarlar ===== */
 const LS_KEY = "icerikanaliz_v1";
-const FREE_EXTRA = 1;          // ücretsiz: ana profil + 1 ek profil
-const PRO_EXTRA = 6;           // Pro: ana profil + 6 ek profil
-const PAYMENT_ENABLED = false; // Gerçek ödeme (Stripe / RevenueCat / Play Billing) bağlanınca true yap ve startPurchase()'ı doldur.
+const FREE_EXTRA = 1;
+const PRO_EXTRA = 6;
+const PAYMENT_ENABLED = false;
 
 const SENS = [
  {id:"tansiyon",label:"Tansiyon / Tuz"},{id:"gluten",label:"Gluten / Çölyak"},
@@ -203,7 +206,6 @@ const hasTerm = (t,w) => new RegExp("(^|[^a-z0-9])"+escRe(fold(w))).test(t);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = id => document.getElementById(id);
 
-/* x = metinden çıkarılacak ifadeler (yanlış pozitifleri önler) */
 const NOMILK = ["hindistan cevizi sutu","badem sutu","soya sutu","yulaf sutu","pirinc sutu","sutsuz","laktozsuz","laktoz icermez","milka"];
 const K = [
  {id:"e300",title:"Askorbik asit (E300 / C vitamini)",role:"Antioksidan — tazeliği ve rengi korumaya yardımcı olur.",sev:"ok",p:["ekod"],msg:"",t:["e300","askorbik asit","ascorbic acid"],x:[]},
@@ -220,8 +222,7 @@ const TAGMAP = {"en:gluten":"gluten","en:milk":"laktoz","en:nuts":"alerjen","en:
 const TRACE = /icerebilir|eser miktar|iz miktar|ayni tesis|ayni hatta|capraz|may contain|traces/;
 const LOCAL_DB = {"8697728950148":{title:"Kaya Kardeşler Çıtır Galeta (Tam Buğdaylı)",ingredients:"Tam buğday unu, içme suyu, bitkisel yağ, ekmek mayası, tuz, antioksidan (askorbik asit), enzimler. Alerjen Uyarısı: Gluten."}};
 
-/* ===== Durum ===== */
-let S = {members:[{id:"m_1",name:"Ben",ageGroup:"Yetişkin",sens:[],cross:true}],active:"m_1",pro:false,done:false};
+let S = {members:[{id:"m_1",name:"Ben",ageGroup:"Yetişkin",sens:[],cross:true}],active:"m_1",pro:false,done:false,autoCrop:true};
 try{const r=JSON.parse(localStorage.getItem(LS_KEY)); if(r&&Array.isArray(r.members)&&r.members.length) S=Object.assign(S,r);}catch(e){}
 const save = () => {try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}};
 let T = {s1:new Set(),s4:new Set(),edit:null,cross:true,from:"screen-2",last:null};
@@ -232,7 +233,6 @@ const extras = () => S.members.length-1;
 const limit = () => S.pro?PRO_EXTRA:FREE_EXTRA;
 const sensLabel = a => a&&a.length?a.map(i=>(SENS.find(s=>s.id===i)||{}).label).filter(Boolean).join(", "):"Hassasiyet seçilmedi";
 
-/* ===== Gezinme ===== */
 const IDS=["screen-1","screen-2","screen-3","screen-4","screen-5"];
 function show(id,push=true){
   if(id!=="screen-2") stopCam();
@@ -250,7 +250,6 @@ function status(msg,type=""){
   s.className="st "+type; s.textContent=msg;
 }
 
-/* ===== Chip'ler ===== */
 function chips(gridId,set){
   const g=$(gridId); g.innerHTML="";
   SENS.forEach(s=>{
@@ -261,7 +260,6 @@ function chips(gridId,set){
   });
 }
 
-/* ===== Ekran 1 ===== */
 $("s1go").onclick=()=>{
   const m=S.members[0];
   m.name=$("s1n").value.trim()||"Ben"; m.ageGroup=$("s1a").value; m.sens=[...T.s1];
@@ -269,7 +267,13 @@ $("s1go").onclick=()=>{
 };
 function topbar(){const a=active();$("s2n").textContent=a.name;$("s2s").textContent=sensLabel(a.sens);}
 
-/* ===== Çekmece ===== */
+function syncCropPref(){
+  const b=$("ocrCropPref");
+  b.setAttribute("aria-pressed",!!S.autoCrop);
+  b.textContent=S.autoCrop?"Açık":"Kapalı";
+}
+$("ocrCropPref").onclick=()=>{S.autoCrop=!S.autoCrop;save();syncCropPref();};
+
 function openDr(){renderDr();$("bk").classList.remove("hidden");$("drawer").classList.remove("hidden");$("closeDr").focus();}
 function closeDr(){$("bk").classList.add("hidden");$("drawer").classList.add("hidden");}
 function renderDr(){
@@ -295,7 +299,6 @@ $("addMem").onclick=()=>{
   else if(!S.pro) openPro();
 };
 
-/* ===== Ekran 4: profil ekle/düzenle ===== */
 function openS4(id){
   T.from=IDS.find(s=>!$(s).classList.contains("hidden"))||"screen-2"; T.edit=id;
   const dw=$("s4dw");
@@ -319,7 +322,7 @@ $("s4save").onclick=()=>{
   if(T.edit){
     const m=S.members.find(x=>x.id===T.edit); Object.assign(m,{name,ageGroup:age,sens,cross:T.cross});
   }else{
-    if(extras()>=limit()){ if(!S.pro) return openPro(); return back(); }  // sınır kontrolü sunucu/ödeme tarafında da doğrulanmalı
+    if(extras()>=limit()){ if(!S.pro) return openPro(); return back(); }
     const id="m_"+Date.now(); S.members.push({id,name,ageGroup:age,sens,cross:T.cross}); S.active=id;
   }
   save(); topbar(); back();
@@ -331,17 +334,13 @@ $("s4del").onclick=()=>{
   save(); topbar(); T.from="screen-2"; back();
 };
 
-/* ===== Ekran 5: Pro ===== */
 function openPro(){
   T.from=IDS.find(s=>!$(s).classList.contains("hidden"))||"screen-2";
   $("payNote").textContent=PAYMENT_ENABLED?"Pro aboneliğiyle 6 aile üyesine kadar profil ekleyebilirsin.":"Demo modu: ödeme sistemi henüz bağlı değil. Butona basınca Pro bu cihazda test amaçlı açılır.";
   $("buyPro").textContent=PAYMENT_ENABLED?"Pro'ya Geç":"Pro'yu Dene (Demo)";
   show("screen-5");
 }
-async function startPurchase(){
-  // TODO: Gerçek ödeme akışı burada başlatılmalı. Başarılı olunca (ve mümkünse sunucuda doğrulanınca) activatePro() çağır.
-  return false;
-}
+async function startPurchase(){ return false; }
 function activatePro(){S.pro=true;save();}
 $("buyPro").onclick=async()=>{
   const ok=PAYMENT_ENABLED?await startPurchase():true;
@@ -349,7 +348,6 @@ $("buyPro").onclick=async()=>{
 };
 $("s5cancel").onclick=()=>{T.from==="screen-3"&&T.last?back():show("screen-2");};
 
-/* ===== Kamera ===== */
 function stopCam(){
   mode=""; if(timer){clearInterval(timer);timer=null;}
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
@@ -407,7 +405,7 @@ $("bBar").onclick=async()=>{
   }catch(e){stopCam();showBarFb();status(camErr(e),"error");}
 };
 $("bIng").onclick=()=>{T.pending=null;stopCam();status("");$("photoIng").click();};
-function loadPhoto(e,cb,max=2000){
+function loadPhoto(e,cb,max=2400){
   const f=e.target.files&&e.target.files[0]; if(!f) return;
   const img=new Image(), url=URL.createObjectURL(f);
   img.onload=()=>{
@@ -434,50 +432,165 @@ $("photoBar").onchange=e=>loadPhoto(e,async c=>{
   if(code) onCode(code.trim());
   else{ showBarFb(); status("Fotoğraftan barkod okunamadı. Barkodu daha yakından, düz ve net çekmeyi dene ya da numarayı elle yaz.","error");}
 });
+
 function prepOcr(src){
-  const c=document.createElement("canvas"); c.width=src.width; c.height=src.height;
-  const x=c.getContext("2d"); x.drawImage(src,0,0);
-  const im=x.getImageData(0,0,c.width,c.height), d=im.data, h=new Uint32Array(256);
-  for(let i=0;i<d.length;i+=4){const g=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)|0; d[i]=d[i+1]=d[i+2]=g; h[g]++;}
-  const tot=c.width*c.height; let lo=0,hi=255,acc=0;
-  for(let i=0;i<256;i++){acc+=h[i]; if(acc>tot*.02){lo=i;break;}}
-  acc=0; for(let i=255;i>=0;i--){acc+=h[i]; if(acc>tot*.02){hi=i;break;}}
-  const rg=Math.max(40,hi-lo);
-  for(let i=0;i<d.length;i+=4){const v=Math.max(0,Math.min(255,((d[i]-lo)*255/rg)|0)); d[i]=d[i+1]=d[i+2]=v;}
-  x.putImageData(im,0,0); return c;
+  const minSide=1200, curMax=Math.max(src.width,src.height);
+  const scale=curMax<minSide?Math.min(2.5,minSide/curMax):1;
+  const w=Math.round(src.width*scale), h=Math.round(src.height*scale);
+
+  const c=document.createElement("canvas"); c.width=w; c.height=h;
+  const x=c.getContext("2d"); x.drawImage(src,0,0,w,h);
+
+  const im=x.getImageData(0,0,w,h), d=im.data, n=w*h;
+  const gray=new Uint8Array(n), hist=new Uint32Array(256);
+
+  for(let i=0,p=0;i<d.length;i+=4,p++){
+    const g=Math.round(d[i]*.299+d[i+1]*.587+d[i+2]*.114);
+    gray[p]=g; hist[g]++;
+  }
+
+  let lo=0, hi=255, acc=0;
+  for(let i=0;i<256;i++){acc+=hist[i]; if(acc>n*.01){lo=i;break;}}
+  acc=0;
+  for(let i=255;i>=0;i--){acc+=hist[i]; if(acc>n*.01){hi=i;break;}}
+  const span=Math.max(50,hi-lo);
+
+  const norm=new Uint8Array(n);
+  for(let p=0;p<n;p++){
+    const v=((gray[p]-lo)*255)/span;
+    norm[p]=v<0?0:(v>255?255:v);
+  }
+
+  const out=x.createImageData(w,h), od=out.data;
+  for(let y=0;y<h;y++){
+    for(let px=0;px<w;px++){
+      const idx=y*w+px;
+      let val=norm[idx];
+      if(px>0&&px<w-1&&y>0&&y<h-1){
+        const avg=(norm[idx-1]+norm[idx+1]+norm[idx-w]+norm[idx+w])*0.25;
+        val=val+0.45*(val-avg);
+      }
+      const cVal=val<0?0:(val>255?255:Math.round(val));
+      const o=idx*4;
+      od[o]=od[o+1]=od[o+2]=cVal; od[o+3]=255;
+    }
+  }
+  x.putImageData(out,0,0);
+  return c;
 }
+
+const KNOWN_WORDS = new Set([
+  "icindekiler","su","icme","suyu","tuz","seker","un","bugday","unu","yag","bitkisel",
+  "aycicek","palmiye","zeytinyagi","kakao","sut","tozu","peynir","alti","laktoz",
+  "nisasta","misir","patates","tapyoka","maya","ekmek","kabartma","toz","karbonat",
+  "emulgator","lesitin","soya","yumurta","findik","fistik","yer","badem","ceviz",
+  "antep","kaju","susam","hardal","kereviz","balik","karides","midye","gluten",
+  "glikoz","fruktoz","invert","surubu","pekmez","bal","aroma","verici","dogal",
+  "ozdes","koruyucu","antioksidan","asit","sitrik","askorbik","renklendirici","kivam",
+  "arttirici","stabilizor","ekstrakt","baharat","sarimsak","sogan","domates","biber",
+  "sirke","mayonez","ketcap","krem","krema","tereyag","margarin","alergi","uyarisi",
+  "icerir","eser","miktarda","icerebilir","ve","ile","veya","icin","orani","tam","yagli","yarim"
+].map(fold));
+
+function isGarbledToken(token, wordConf){
+  const clean=token.replace(/^[^a-z0-9çğıöşü]+|[^a-z0-9çğıöşü]+$/gi,"");
+  if(!clean) return true;
+  if(/^e\s?-?\d{2,4}[a-i]?$/i.test(clean)) return false;
+  if(/^\d+([.,]\d+)?%?$/.test(clean)) return false;
+
+  const f=fold(clean);
+  if(KNOWN_WORDS.has(f)) return false;
+
+  const letters=(f.match(/[a-z]/g)||[]).length;
+  const vowels=(f.match(/[aeiou]/g)||[]).length;
+  const nonLetters=(clean.replace(/[a-z0-9çğıöşü-]/gi,"")).length;
+
+  if(nonLetters>1 && nonLetters>=letters*0.5) return true;
+  if(letters>=4 && vowels===0) return true;
+  if(/([a-z])\1{3,}/.test(f) || /[bcdfghjklmnpqrstvwxyz]{5,}/.test(f)) return true;
+  if(typeof wordConf==="number" && wordConf<52 && letters<=3 && !/^(su|tuz|un|yag|e\d+)$/i.test(f)) return true;
+  if(typeof wordConf==="number" && wordConf<42) return true;
+
+  return false;
+}
+
+function cleanOcrOutput(data){
+  const words=Array.isArray(data&&data.words)?data.words:[];
+  if(words.length){
+    const kept=[];
+    for(const w of words){
+      const rawTok=(w.text||"").trim();
+      if(!rawTok) continue;
+      if(!isGarbledToken(rawTok, w.confidence)){
+        kept.push(rawTok);
+      }
+    }
+    const joined=kept.join(" ")
+      .replace(/\s+([,.;:)%])/g,"$1")
+      .replace(/([(\[])\s+/g,"$1")
+      .replace(/\s{2,}/g," ")
+      .trim();
+    if(joined.length>=6) return joined;
+  }
+  const fallback=(data&&data.text||"")
+    .split(/\s+/)
+    .filter(tok=>!isGarbledToken(tok, null))
+    .join(" ")
+    .replace(/\s+([,.;:)%])/g,"$1")
+    .replace(/\s{2,}/g," ")
+    .trim();
+  return fallback;
+}
+
 function cutIngredients(t){
   const f=fold(t), i=f.indexOf("icindekiler");
   return i>=0?t.slice(i).trim():t;
 }
-const OCR_TIP="Etiket net okunamadı. İçindekiler yazısını düz karşıdan, yakından ve yansımasız çek; satırlar kadrajda baştan sona görünsün (kenarda kesilmesin). Şeffaf ambalajda ışığı yana al. Barkod varsa 'Barkodu Fotoğrafla' çok daha güvenilir sonuç verir.";
+
+const OCR_TIP="Etiket net okunamadı veya anlamsız kelimeler ayıklandı. İçindekiler yazısını düz karşıdan, yakından ve parlamasız çek; mümkünse kırparak sadece içindekiler kısmını seç.";
+
 async function runOcr(canvas){
   status("Metin okunuyor... (ilk seferde dil verisi indirilir)","working");
   try{
     if(!window.Tesseract) throw new Error("ocr");
-    const w=await Tesseract.createWorker("tur+eng",1,{logger:m=>{if(m.status==="recognizing text") status("Metin okunuyor %"+Math.round(m.progress*100),"working");}});
-    const r=await w.recognize(prepOcr(canvas)); await w.terminate();
-    const raw=((r&&r.data&&r.data.text)||"").replace(/\s+/g," ").trim();
-    const words=(r.data.words||[]), good=words.filter(x=>x.confidence>70&&x.text.replace(/[^A-Za-zÇĞİÖŞÜçğıöşü]/g,"").length>2).length;
-    const conf=r.data.confidence||0;
+    const w=await Tesseract.createWorker("tur+eng",1,{
+      logger:m=>{if(m.status==="recognizing text") status("Metin okunuyor %"+Math.round(m.progress*100),"working");}
+    });
+    await w.setParameters({
+      tessedit_pageseg_mode:"6",
+      preserve_interword_spaces:"1"
+    });
+    const r=await w.recognize(prepOcr(canvas));
+    await w.terminate();
+
+    const cleaned=cleanOcrOutput(r&&r.data);
+    const words=(r&&r.data&&r.data.words)||[];
+    const good=words.filter(x=>x.confidence>=60&&!isGarbledToken(x.text||"",x.confidence)&&x.text.replace(/[^A-Za-zÇĞİÖŞÜçğıöşü]/g,"").length>=2).length;
+    const conf=(r&&r.data&&r.data.confidence)||0;
     status("");
-    if(conf<60||good<8||!/i[cç]indekiler/i.test(raw)&&good<15){
+
+    if(cleaned.length<8 || good<4 || (conf<48 && good<8)){
       const pt=T.pending;
       result(pt?pt.title:"Kameradan Okunan Etiket",null,pt?pt.code:"",pt?pt.extra:null);
-      $("s3i").value=raw;
-      $("s3a").innerHTML=`<div class="ip" style="background:var(--ib)">${esc(OCR_TIP)}<br><br>Okunan ham metin aşağıda; yanlışları düzeltip <em>Yeniden Analiz Et</em>'e basabilirsin.</div>`;
-      if(T.cv){$("s3a").insertAdjacentHTML("beforeend",'<button type="button" class="bo" id="s3sel" style="margin-top:8px">✂️ Yazıyı elle seçip tekrar oku</button>'); $("s3sel").onclick=()=>openCrop(T.cv,"İçindekiler yazısının üzerine dikdörtgen çiz.");}
+      $("s3i").value=cleaned;
+      $("s3a").innerHTML=`<div class="ip" style="background:var(--ib)">${esc(OCR_TIP)}<br><br>Temizlenmiş metin aşağıda; eksikleri tamamlayıp <em>Düzelt ve Yeniden Analiz Et</em>'e basabilirsin.</div>`;
+      if(T.cv){
+        $("s3a").insertAdjacentHTML("beforeend",'<button type="button" class="bo" id="s3sel" style="margin-top:8px">✂️ Yazıyı elle seçip tekrar oku</button>');
+        $("s3sel").onclick=()=>openCrop(T.cv,"İçindekiler yazısının üzerine dikdörtgen çiz.");
+      }
     }else{
-      const pt=T.pending, ing=cutIngredients(raw);
+      const pt=T.pending, ing=cutIngredients(cleaned);
       result(pt?pt.title:"Kameradan Okunan Etiket",ing,pt?pt.code:"",pt?pt.extra:null);
       if(pt){putP(pt.code,{title:pt.title,ingredients:ing}); T.pending=null;}
     }
-  }catch(e){status("");const pt=T.pending; result(pt?pt.title:"Kameradan Okunan Etiket",null,pt?pt.code:"",pt?pt.extra:null);}
+  }catch(e){
+    status("");
+    const pt=T.pending;
+    result(pt?pt.title:"Kameradan Okunan Etiket",null,pt?pt.code:"",pt?pt.extra:null);
+  }
 }
 
-/* ===== Barkod arama ===== */
 $("bMan").onclick=()=>{const c=$("manual").value.replace(/\D/g,""); if(c.length<8) return status("Geçerli bir barkod gir (8–14 hane).","error"); stopCam(); onCode(c);};
-/* Open Food Facts ürününden içindekiler metnini mümkün olan her yerden topla */
 function offIng(p){
   const cl=t=>(t||"").replace(/<[^>]+>/g,"").replace(/_/g," ").replace(/\s+/g," ").trim();
   const keys=Object.keys(p).filter(k=>/^ingredients_text(_with_allergens)?(_[a-z]{2,3})?$/.test(k)&&typeof p[k]==="string"&&cl(p[k]));
@@ -517,7 +630,6 @@ async function onCode(code,ocrCv){
   result(title,null,code,extra);
 }
 
-/* ===== Analiz ===== */
 function analyze(text,extra){
   const map=new Map();
   fold(text).split(/[.;]+/).forEach(seg=>{
@@ -595,16 +707,18 @@ function result(title,ing,code,extra){
 $("s3re").onclick=()=>{const v=$("s3i").value.trim(); if(T.last&&T.last.code&&v) putP(T.last.code,{title:T.last.title,ingredients:v}); result(T.last?T.last.title:"Elle Girilen İçerik",v||null,T.last?T.last.code:"",T.last?T.last.extra:null);};
 $("s3back").onclick=()=>{T.pending=null;show("screen-2");};
 
-/* ===== Ürün önbelleği (kullanıcının düzelttiği içindekiler barkodla saklanır) ===== */
 const PK=LS_KEY+"_p";
 function getP(c){try{return (JSON.parse(localStorage.getItem(PK))||{})[c]||null;}catch(e){return null;}}
 function putP(c,v){try{const o=JSON.parse(localStorage.getItem(PK))||{};o[c]=v;localStorage.setItem(PK,JSON.stringify(o));}catch(e){}}
 
-/* ===== İçindekiler akışı: önce barkod, bulunamazsa seçmeli OCR ===== */
 async function ingredientFlow(c){
   const k=document.createElement("canvas"); k.width=c.width; k.height=c.height; k.getContext("2d").drawImage(c,0,0);
-  T.cv=k;               // okuma başarısız olursa "yazıyı elle seç" yedeği için
-  runOcr(c);            // fotoğraf çekilince doğrudan okunur ve analiz edilir
+  T.cv=k;
+  if(S.autoCrop){
+    openCrop(k,"İçindekiler metninin üzerine dikdörtgen çiz veya 'Tümü' ile tamamını oku.");
+  }else{
+    runOcr(c);
+  }
 }
 const crop={src:null,rect:null,sc:1};
 function openCrop(src,msg){
@@ -648,8 +762,8 @@ $("cropGo").onclick=()=>readCrop(false);
 $("cropAll").onclick=()=>readCrop(true);
 $("cropCancel").onclick=()=>{$("crop").classList.add("hidden");status("");};
 
-/* ===== Başlangıç ===== */
 chips("s1c",T.s1);
+syncCropPref();
 if(S.done){
   const m=S.members[0]; $("s1n").value=m.name; $("s1a").value=m.ageGroup; T.s1=new Set(m.sens);
   topbar(); history.replaceState({s:"screen-2"},""); show("screen-2",false);
