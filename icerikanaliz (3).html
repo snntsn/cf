@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>İçerikAnaliz — Barkod & Etiket Okuyucu</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+:root{--bg:#f3f5f4;--sf:#fff;--alt:#f8faf9;--tx:#141c1a;--mu:#52605d;--bd:#d7dfdc;--pr:#0f766e;--soft:#e6f4f1;--okb:#e7f6ec;--okt:#166534;--wb:#fef5e2;--wt:#92400e;--db:#fdecec;--dt:#991b1b;--ib:#eef4ff;--it:#1e40af;--r:16px;--rs:11px}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1514;--sf:#182120;--alt:#1d2927;--tx:#e8efed;--mu:#9fb0ac;--bd:#2c3b38;--pr:#2dd4bf;--soft:#12332f;--okb:#12301d;--okt:#86efac;--wb:#33270e;--wt:#fcd34d;--db:#3a1717;--dt:#fca5a5;--ib:#14233f;--it:#93c5fd}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);line-height:1.45}
+.screen{max-width:540px;margin:0 auto;padding:14px 14px calc(36px + env(safe-area-inset-bottom));padding-top:calc(14px + env(safe-area-inset-top));min-height:100dvh}
+.hidden{display:none!important}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.pill{display:inline-block;background:var(--soft);color:var(--pr);font-size:.75rem;font-weight:800;padding:4px 10px;border-radius:999px;margin-bottom:8px}
+h1,h2{margin:0 0 6px;font-size:1.12rem}
+.sub{margin:0 0 12px;font-size:.85rem;color:var(--mu)}
+.fg{margin-bottom:12px}
+label.fl{display:block;font-size:.82rem;font-weight:700;margin-bottom:5px}
+input[type=text],input[type=tel],textarea,select{width:100%;border:1px solid var(--bd);border-radius:var(--rs);padding:10px 12px;font-size:16px;font-family:inherit;background:var(--sf);color:var(--tx)}
+.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
+.chip{border:1px solid var(--bd);background:var(--alt);color:var(--tx);padding:10px;border-radius:var(--rs);font-size:.85rem;font-weight:600;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--pr);border-color:var(--pr);color:#fff}
+button{font-family:inherit}
+.bp,.bo,.bs,.bd2{border-radius:var(--rs);font-size:.92rem;font-weight:700;cursor:pointer;padding:12px 14px}
+.bp{background:var(--pr);color:#fff;border:none;width:100%}
+.bo{background:var(--soft);color:var(--pr);border:1.5px solid var(--pr);width:100%}
+.bs{background:var(--alt);color:var(--tx);border:1px solid var(--bd);font-size:.84rem;padding:10px 12px}
+.bd2{background:var(--db);color:var(--dt);border:1px solid var(--dt);font-size:.82rem;padding:9px 12px}
+.row{display:flex;gap:8px;align-items:center}
+.tip{background:var(--alt);border:1px solid var(--bd);border-radius:var(--rs);padding:10px 12px;font-size:.82rem;color:var(--mu);margin-top:12px}
+.top{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:20}
+.pbtn{background:var(--soft);border:1.5px solid var(--pr);color:var(--pr);border-radius:var(--rs);padding:8px 12px;font-size:.88rem;font-weight:800;cursor:pointer;flex-shrink:0}
+.act{font-size:.82rem;color:var(--mu);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act strong{color:var(--tx)}
+.bk{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(86vw,330px);background:var(--sf);border-right:1px solid var(--bd);z-index:50;padding:16px 14px;overflow-y:auto}
+.dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--bd);font-weight:800;color:var(--pr)}
+.mem{border:1px solid var(--bd);background:var(--alt);border-radius:var(--rs);padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mem.on{background:var(--soft);border-color:var(--pr)}
+.mem .i{flex:1;cursor:pointer;font-size:.8rem;color:var(--mu)}
+.mem .i strong{display:block;font-size:.92rem;color:var(--tx)}
+.cam{background:#141c1a;border:2px solid var(--pr);border-radius:14px;overflow:hidden;position:relative;min-height:220px;display:flex;align-items:center;justify-content:center;margin:10px 0 12px;color:#d1fae5;text-align:center}
+video{width:100%;max-height:320px;object-fit:cover;display:block}
+.guide{position:absolute;inset:18px;border:2px dashed rgba(110,231,183,.85);border-radius:12px;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}
+.guide span{background:rgba(20,28,26,.78);color:#ecfdf5;font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:999px}
+.st{background:var(--alt);border:1px solid var(--bd);border-radius:var(--rs);padding:9px 12px;font-size:.85rem;margin-top:10px}
+.st.error{background:var(--db);color:var(--dt)}.st.working{background:var(--ib);color:var(--it)}
+.badge{display:inline-block;padding:6px 12px;border-radius:999px;font-size:.84rem;font-weight:800;margin:6px 0 10px}
+.badge.ok{background:var(--okb);color:var(--okt)}.badge.warn{background:var(--wb);color:var(--wt)}.badge.danger{background:var(--db);color:var(--dt)}.badge.info{background:var(--ib);color:var(--it)}
+.al{border:1px solid var(--dt);background:var(--db);border-radius:var(--rs);padding:12px;margin-bottom:12px}
+.al.warn{border-color:var(--wt);background:var(--wb)}
+.alt{font-size:.9rem;font-weight:800;color:var(--dt);margin-bottom:6px}.al.warn .alt{color:var(--wt)}
+.ln{font-size:.86rem;margin:4px 0}
+.ip{border:1px solid var(--bd);background:var(--alt);border-radius:var(--rs);padding:11px 12px;margin-bottom:10px;font-size:.86rem}
+.cr{padding:6px 0;border-top:1px solid var(--bd)}.cr:first-child{border-top:none;padding-top:0}
+details{border:1px solid var(--bd);background:var(--alt);border-radius:var(--rs);padding:10px 12px;margin-top:10px}
+summary{font-size:.86rem;font-weight:800;cursor:pointer}
+.sl{display:flex;justify-content:space-between;background:var(--sf);border:1px solid var(--bd);border-radius:9px;padding:9px 10px;margin-top:7px;text-decoration:none;color:var(--pr);font-size:.82rem;font-weight:700}
+.sl span{color:var(--mu);font-weight:500;font-size:.75rem}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--bd);background:var(--alt);border-radius:var(--rs);padding:10px 12px;margin:12px 0;font-size:.84rem}
+.sw{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:999px;padding:6px 14px;font-size:.8rem;font-weight:800;cursor:pointer}
+.sw[aria-pressed=true]{background:var(--soft);border-color:var(--pr);color:var(--pr)}
+.pro{background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;border-radius:var(--r);padding:16px;margin-bottom:12px}
+.pro li{margin:6px 0;font-size:.9rem}
+.tag{background:#f59e0b;color:#1c1400;font-size:.68rem;font-weight:900;padding:2px 7px;border-radius:999px;margin-left:6px}
+</style>
+</head>
+<body>
+
+<section id="screen-1" class="screen hidden">
+ <div class="card">
+  <span class="pill">Profil Kurulumu</span>
+  <h1>Profil Bilgilerini Gir</h1>
+  <p class="sub">Hassasiyet seçebilir ya da seçmeden ilerleyip sonra profilden düzenleyebilirsin.</p>
+  <div class="fg"><label class="fl" for="s1n">Ad / Profil Etiketi</label><input type="text" id="s1n" value="Ben" maxlength="30"></div>
+  <div class="fg"><label class="fl" for="s1a">Yaş Grubu</label>
+   <select id="s1a"><option>Yetişkin</option><option>Çocuk / Genç</option><option>65+</option></select></div>
+  <div class="fg"><label class="fl">Hassasiyetler (isteğe bağlı)</label><div id="s1c" class="chips"></div></div>
+  <button type="button" id="s1go" class="bp">İlerle</button>
+  <div class="tip">Profilin yalnızca bu cihazda saklanır. Hassasiyet seçmesen de bileşen ve alerjen bilgileri gösterilir.</div>
+ </div>
+</section>
+
+<section id="screen-2" class="screen hidden">
+ <div class="top">
+  <button type="button" id="openDr" class="pbtn">☰ Profil</button>
+  <div class="act">Aktif: <strong id="s2n">Ben</strong> • <span id="s2s"></span></div>
+ </div>
+ <div class="card">
+  <span class="pill">Okuma</span>
+  <h2>Barkod veya İçindekiler Oku</h2>
+  <p class="sub">Barkod otomatik okunur; içindekiler için görüntüyü alıp kontrol et.</p>
+  <div class="cam">
+   <div id="camPh" style="padding:22px 16px"><div style="font-weight:800">Kamera Hazır</div><div style="font-size:.8rem;color:#a7f3d0;margin-top:6px">Aşağıdan bir seçenek seç</div></div>
+   <video id="vid" class="hidden" playsinline muted autoplay></video>
+   <div id="guide" class="guide hidden"><span id="guideTag">Çerçeveye hizala</span></div>
+  </div>
+  <div class="fg"><button type="button" id="bBar" class="bp">Barkod Oku</button></div>
+  <div class="fg"><button type="button" id="bIng" class="bo">İçindekileri Oku</button>
+   <button type="button" id="bCap" class="bp hidden" style="margin-top:8px">Görüntüyü Al ve Kontrol Et</button></div>
+  <div class="fg"><label class="fl" for="manual">Barkodu elle gir</label>
+   <div class="row"><input type="tel" id="manual" inputmode="numeric" placeholder="Örn. 8690504..." maxlength="14"><button type="button" id="bMan" class="bs">Ara</button></div></div>
+  <div class="fg" style="margin-bottom:0"><label class="fl">Canlı kamera açılmıyorsa telefonun kamerasıyla fotoğraf çek</label>
+   <label class="bo" style="display:block;text-align:center;margin-bottom:8px">📷 Barkodu Fotoğrafla<input type="file" id="photoBar" accept="image/*" capture="environment" hidden></label>
+   <label class="bo" style="display:block;text-align:center">📷 İçindekileri Fotoğrafla<input type="file" id="photoIng" accept="image/*" capture="environment" hidden></label></div>
+  <div id="strip" class="st hidden" role="status"></div>
+ </div>
+</section>
+
+<div id="bk" class="bk hidden"></div>
+<aside id="drawer" class="drawer hidden" role="dialog" aria-modal="true" aria-label="Profiller">
+ <div class="dh"><span>PROFİLLER <span id="proTag" class="tag hidden">PRO</span></span><button type="button" id="closeDr" class="bs">Kapat ✕</button></div>
+ <div id="memList"></div>
+ <button type="button" id="addMem" class="bp" style="margin-top:6px"></button>
+ <p id="limitNote" class="sub" style="margin-top:8px"></p>
+</aside>
+
+<section id="screen-3" class="screen hidden">
+ <div class="top">
+  <button type="button" id="s3back" class="bs">← Yeni Okuma</button>
+  <button type="button" id="s3pr" class="pbtn">☰ Profil</button>
+ </div>
+ <div class="card">
+  <span class="pill">Sonuç</span>
+  <h2 id="s3t">Ürün Analizi</h2>
+  <div id="s3m" style="font-size:.8rem;color:var(--mu)"></div>
+  <div id="s3b" class="badge info"></div>
+  <div id="s3a"></div>
+  <div class="ip"><strong>İçindekiler (düzenlenebilir)</strong>
+   <textarea id="s3i" rows="5" style="margin-top:6px"></textarea>
+   <button type="button" id="s3re" class="bs" style="margin-top:8px">Düzelt ve Yeniden Analiz Et</button>
+   <p id="s3al" style="margin:8px 0 0;font-weight:800;color:var(--dt)"></p></div>
+  <div id="s3cw" class="ip"><strong>Bileşen & Katkı Açıklamaları</strong><div id="s3c" style="margin-top:6px"></div></div>
+  <details>
+   <summary>Daha Fazla Bilgi İçin Resmi Kaynaklar</summary>
+   <a class="sl" href="https://www.efsa.europa.eu/" target="_blank" rel="noopener noreferrer">EFSA — Avrupa Gıda Güvenliği Otoritesi <span>↗</span></a>
+   <a class="sl" href="https://apps.who.int/food-additives-contaminants-jecfa-database/" target="_blank" rel="noopener noreferrer">WHO / FAO JECFA Katkı Veritabanı <span>↗</span></a>
+   <a class="sl" href="https://www.tarimorman.gov.tr/" target="_blank" rel="noopener noreferrer">T.C. Tarım ve Orman Bakanlığı <span>↗</span></a>
+   <a class="sl" href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts <span>↗</span></a>
+   <p style="font-size:.76rem;color:var(--mu);margin:8px 0 0">Bu uygulama bilgilendirme amaçlıdır; kayıtlı bileşen listesi sınırlıdır ve her alerjeni kapsamaz. Alerji veya çölyak gibi durumlarda paket etiketini mutlaka kendin kontrol et. Tıbbi tavsiye yerine geçmez.</p>
+  </details>
+ </div>
+</section>
+
+<section id="screen-4" class="screen hidden">
+ <div class="card">
+  <span id="s4p" class="pill">Aile Üyesi Ekle</span>
+  <h2 id="s4h">Yeni Profil</h2>
+  <p class="sub">Hassasiyet seçmeden de kaydedebilir, sonra düzenleyebilirsin.</p>
+  <div class="fg"><label class="fl" for="s4n">Profil Adı / Yakınlık</label><input type="text" id="s4n" placeholder="Örn. Eş, Çocuk, Anne" maxlength="30"></div>
+  <div class="fg"><label class="fl" for="s4a">Yaş Grubu</label>
+   <select id="s4a"><option>Yetişkin</option><option>Çocuk / Genç</option><option>65+</option></select></div>
+  <div class="fg"><label class="fl">Hassasiyetler</label><div id="s4c" class="chips"></div></div>
+  <div class="tg"><div><strong>Diğer profil aktifken uyar</strong><div style="color:var(--mu);font-size:.78rem">Eşleşme varsa bu üye için de uyarı ver</div></div>
+   <button type="button" id="s4x" class="sw" aria-pressed="true">Açık</button></div>
+  <div class="row"><button type="button" id="s4cancel" class="bs" style="flex:1">Vazgeç</button><button type="button" id="s4save" class="bp" style="flex:2">Kaydet</button></div>
+  <div id="s4dw" class="hidden" style="margin-top:10px;text-align:right"><button type="button" id="s4del" class="bd2">Bu Profili Sil</button></div>
+ </div>
+</section>
+
+<section id="screen-5" class="screen hidden">
+ <div class="pro">
+  <h1 style="color:#fff">İçerikAnaliz Pro</h1>
+  <p style="margin:0 0 8px;font-size:.9rem;opacity:.9">Ücretsiz sürümde ana profilin ve 1 ek profil bulunur. Daha fazla aile üyesi için Pro gerekir.</p>
+  <ul style="padding-left:18px;margin:0"><li>Birden fazla aile üyesi profili</li><li>Tüm profiller için eşzamanlı çapraz uyarı</li><li>Gelecekteki yeni özelliklere erişim</li></ul>
+ </div>
+ <div class="card">
+  <p id="payNote" class="sub"></p>
+  <button type="button" id="buyPro" class="bp">Pro'ya Geç</button>
+  <button type="button" id="s5cancel" class="bs" style="width:100%;margin-top:8px">Şimdi Değil</button>
+ </div>
+</section>
+
+<canvas id="cv" class="hidden"></canvas>
+<div id="hq" class="hidden"></div>
+
+<script>
+/* ===== Ayarlar ===== */
+const LS_KEY = "icerikanaliz_v1";
+const FREE_EXTRA = 1;          // ücretsiz: ana profil + 1 ek profil
+const PRO_EXTRA = 6;           // Pro: ana profil + 6 ek profil
+const PAYMENT_ENABLED = false; // Gerçek ödeme (Stripe / RevenueCat / Play Billing) bağlanınca true yap ve startPurchase()'ı doldur.
+
+const SENS = [
+ {id:"tansiyon",label:"Tansiyon / Tuz"},{id:"gluten",label:"Gluten / Çölyak"},
+ {id:"seker",label:"Şeker / Diyabet"},{id:"laktoz",label:"Laktoz / Süt"},
+ {id:"alerjen",label:"Kuruyemiş"},{id:"diger",label:"Yumurta, Soya, Susam vb."},
+ {id:"ekod",label:"E-Kodu Bilgi"}
+];
+
+const fold = s => (s||"").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+const hasTerm = (t,w) => new RegExp("(^|[^a-z0-9])"+escRe(fold(w))).test(t);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+/* x = metinden çıkarılacak ifadeler (yanlış pozitifleri önler) */
+const NOMILK = ["hindistan cevizi sutu","badem sutu","soya sutu","yulaf sutu","pirinc sutu","sutsuz","laktozsuz","laktoz icermez","milka"];
+const K = [
+ {id:"e300",title:"Askorbik asit (E300 / C vitamini)",role:"Antioksidan — tazeliği ve rengi korumaya yardımcı olur.",sev:"ok",p:["ekod"],msg:"",t:["e300","askorbik asit","ascorbic acid"],x:[]},
+ {id:"e250",title:"Nitrit bileşikleri (E250)",role:"Koruyucu ve renk sabitleyici — işlenmiş etlerde kullanılır.",sev:"warn",p:["tansiyon","ekod"],msg:"Nitrit bileşiği içerir; sodyum/tansiyon hassasiyetiyle birlikte değerlendirilmeli.",t:["e250","e-250","sodyum nitrit","potasyum nitrit"],x:[]},
+ {id:"tuz",title:"Tuz / Sodyum",role:"Tat verici ve koruyucu — sodyum kaynağı.",sev:"warn",p:["tansiyon"],msg:"Tuz / sodyum içerir; tansiyon veya tuz kısıtlaması için dikkat.",t:["tuz","sodyum","e621","monosodyum glutamat"],x:["tuzsuz","tuz ilavesiz","tuz icermez"]},
+ {id:"gluten",title:"Gluten içeren tahıl",role:"Buğday, arpa, çavdar vb. — doğal olarak gluten içerir.",sev:"danger",p:["gluten"],msg:"Gluten içeren bileşen var; gluten/çölyak hassasiyeti için uygun değil.",t:["bugday","gluten","arpa","cavdar","yulaf","irmik","bulgur","makarna","malt","wheat"],x:["glutensiz","gluten icermez","gluten free","gluten-free","maltodekstrin","glikoz surubu"]},
+ {id:"seker",title:"Şeker / Şurup",role:"Tatlandırıcı / karbonhidrat kaynağı.",sev:"warn",p:["seker"],msg:"İlave şeker / şurup içerir; şeker veya diyabet hassasiyeti için dikkat.",t:["seker","glikoz","fruktoz","invert","misir surubu","dekstroz","pekmez","sugar"],x:["sekersiz","seker ilavesiz","seker ilave edilmemistir","sugar free"]},
+ {id:"laktoz",title:"Süt / Laktoz bileşeni",role:"Süt türevi — laktoz içerebilir, yaygın alerjendir.",sev:"warn",p:["laktoz"],msg:"Süt / laktoz bileşeni içerir; laktoz hassasiyeti için dikkat.",t:["sut","peynir alti suyu","laktoz","kazein","tereyag","krema","milk","whey"],x:NOMILK},
+ {id:"alerjen",title:"Kuruyemiş",role:"Sert kabuklu yemiş — alerjik reaksiyon tetikleyebilir.",sev:"danger",p:["alerjen"],msg:"Kuruyemiş bileşeni tespit edildi; alerji profili için yüksek dikkat.",t:["findik","yer fistigi","badem","antep fistigi","ceviz","kaju","kuruyemis","hazelnut","peanut"],x:["hindistan cevizi"]},
+ {id:"diger",title:"Diğer alerjenler (yumurta, soya, susam, hardal, kereviz, balık, sülfit)",role:"AB/TGK'da etikette belirtilmesi zorunlu alerjenler.",sev:"danger",p:["diger"],msg:"Etiket alerjeni (yumurta, soya, susam, hardal, kereviz, balık, kabuklu deniz ürünü veya sülfit) tespit edildi.",t:["yumurta","soya","susam","hardal","kereviz","balik","karides","midye","sulfit","e220","acibakla","egg","sesame","mustard","celery","fish"],x:["soya sutu"]},
+ {id:"azo",title:"Azo boyar maddeler (E102, E104, E110, E122, E124, E129)",role:"Yapay renklendirici — AB'de çocuklarda dikkat/aktiviteyi etkileyebileceği uyarısı gerektirir.",sev:"warn",p:[],ages:["Çocuk / Genç"],msg:"Azo boyar madde içerir; çocuklarda dikkat ve aktiviteyi etkileyebileceği belirtilmiştir.",t:["e102","e104","e110","e122","e124","e129","tartrazin","gunes sarisi","azorubin"],x:[]}
+];
+const TAGMAP = {"en:gluten":"gluten","en:milk":"laktoz","en:nuts":"alerjen","en:peanuts":"alerjen","en:eggs":"diger","en:soybeans":"diger","en:sesame-seeds":"diger","en:mustard":"diger","en:celery":"diger","en:fish":"diger","en:crustaceans":"diger","en:sulphur-dioxide-and-sulphites":"diger"};
+const TRACE = /icerebilir|eser miktar|iz miktar|ayni tesis|ayni hatta|capraz|may contain|traces/;
+const LOCAL_DB = {"8697728950148":{title:"Kaya Kardeşler Çıtır Galeta (Tam Buğdaylı)",ingredients:"Tam buğday unu, içme suyu, bitkisel yağ, ekmek mayası, tuz, antioksidan (askorbik asit), enzimler. Alerjen Uyarısı: Gluten."}};
+
+/* ===== Durum ===== */
+let S = {members:[{id:"m_1",name:"Ben",ageGroup:"Yetişkin",sens:[],cross:true}],active:"m_1",pro:false,done:false};
+try{const r=JSON.parse(localStorage.getItem(LS_KEY)); if(r&&Array.isArray(r.members)&&r.members.length) S=Object.assign(S,r);}catch(e){}
+const save = () => {try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}};
+let T = {s1:new Set(),s4:new Set(),edit:null,cross:true,from:"screen-2",last:null};
+let stream=null,timer=null,mode="";
+
+const active = () => S.members.find(m=>m.id===S.active)||S.members[0];
+const extras = () => S.members.length-1;
+const limit = () => S.pro?PRO_EXTRA:FREE_EXTRA;
+const sensLabel = a => a&&a.length?a.map(i=>(SENS.find(s=>s.id===i)||{}).label).filter(Boolean).join(", "):"Hassasiyet seçilmedi";
+
+/* ===== Gezinme ===== */
+const IDS=["screen-1","screen-2","screen-3","screen-4","screen-5"];
+function show(id,push=true){
+  if(id!=="screen-2") stopCam();
+  IDS.forEach(s=>$(s).classList.toggle("hidden",s!==id));
+  closeDr(); window.scrollTo(0,0);
+  if(push) history.pushState({s:id},"");
+}
+window.addEventListener("popstate",e=>{
+  const s=e.state&&e.state.s; show(s&&(S.done||s==="screen-1")?s:(S.done?"screen-2":"screen-1"),false);
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopCam();});
+
+function status(msg,type=""){
+  const s=$("strip"); if(!msg){s.classList.add("hidden");s.textContent="";return;}
+  s.className="st "+type; s.textContent=msg;
+}
+
+/* ===== Chip'ler ===== */
+function chips(gridId,set){
+  const g=$(gridId); g.innerHTML="";
+  SENS.forEach(s=>{
+    const b=document.createElement("button"); b.type="button"; b.className="chip";
+    const on=set.has(s.id); b.setAttribute("aria-pressed",on); b.textContent=s.label+(on?" ✓":"");
+    b.onclick=()=>{on?set.delete(s.id):set.add(s.id);chips(gridId,set);};
+    g.appendChild(b);
+  });
+}
+
+/* ===== Ekran 1 ===== */
+$("s1go").onclick=()=>{
+  const m=S.members[0];
+  m.name=$("s1n").value.trim()||"Ben"; m.ageGroup=$("s1a").value; m.sens=[...T.s1];
+  S.active=m.id; S.done=true; save(); topbar(); show("screen-2");
+};
+function topbar(){const a=active();$("s2n").textContent=a.name;$("s2s").textContent=sensLabel(a.sens);}
+
+/* ===== Çekmece ===== */
+function openDr(){renderDr();$("bk").classList.remove("hidden");$("drawer").classList.remove("hidden");$("closeDr").focus();}
+function closeDr(){$("bk").classList.add("hidden");$("drawer").classList.add("hidden");}
+function renderDr(){
+  const w=$("memList"); w.innerHTML="";
+  S.members.forEach(m=>{
+    const on=m.id===S.active, r=document.createElement("div"); r.className="mem"+(on?" on":"");
+    const i=document.createElement("div"); i.className="i";
+    const st=document.createElement("strong"); st.textContent=m.name+(on?" (Aktif)":"");
+    i.appendChild(st); i.appendChild(document.createTextNode(m.ageGroup+" • "+sensLabel(m.sens)));
+    i.onclick=()=>{S.active=m.id;save();topbar();if(!$("screen-3").classList.contains("hidden")&&T.last)result(T.last.title,T.last.ing,T.last.code,T.last.extra);closeDr();};
+    const e=document.createElement("button"); e.type="button"; e.className="bs"; e.textContent="Düzenle";
+    e.onclick=ev=>{ev.stopPropagation();openS4(m.id);};
+    r.appendChild(i); r.appendChild(e); w.appendChild(r);
+  });
+  const can=extras()<limit();
+  $("addMem").textContent=can?`+ Aile Üyesi Ekle (${extras()}/${limit()})`:(S.pro?"Profil sınırına ulaşıldı":"🔒 Daha Fazla Profil için Pro");
+  $("proTag").classList.toggle("hidden",!S.pro);
+  $("limitNote").textContent=S.pro?"":`Ücretsiz sürümde ana profil + ${FREE_EXTRA} ek profil eklenebilir.`;
+}
+$("openDr").onclick=openDr; $("s3pr").onclick=openDr; $("closeDr").onclick=closeDr; $("bk").onclick=closeDr;
+$("addMem").onclick=()=>{
+  if(extras()<limit()) openS4(null);
+  else if(!S.pro) openPro();
+};
+
+/* ===== Ekran 4: profil ekle/düzenle ===== */
+function openS4(id){
+  T.from=IDS.find(s=>!$(s).classList.contains("hidden"))||"screen-2"; T.edit=id;
+  const dw=$("s4dw");
+  if(id){
+    const m=S.members.find(x=>x.id===id);
+    $("s4p").textContent="Profili Düzenle"; $("s4h").textContent=m.name+" — Profil Ayarları";
+    $("s4n").value=m.name; $("s4a").value=m.ageGroup; T.s4=new Set(m.sens); T.cross=m.cross;
+    dw.classList.toggle("hidden",id===S.members[0].id);
+  }else{
+    $("s4p").textContent="Aile Üyesi Ekle"; $("s4h").textContent="Yeni Profil";
+    $("s4n").value=""; $("s4a").value="Yetişkin"; T.s4=new Set(); T.cross=true; dw.classList.add("hidden");
+  }
+  chips("s4c",T.s4); crossBtn(); show("screen-4");
+}
+function crossBtn(){const b=$("s4x");b.setAttribute("aria-pressed",T.cross);b.textContent=T.cross?"Açık":"Kapalı";}
+$("s4x").onclick=()=>{T.cross=!T.cross;crossBtn();};
+function back(){ if(T.from==="screen-3"&&T.last) result(T.last.title,T.last.ing,T.last.code,T.last.extra); else show("screen-2"); }
+$("s4cancel").onclick=back;
+$("s4save").onclick=()=>{
+  const name=$("s4n").value.trim()||"Aile Üyesi", age=$("s4a").value, sens=[...T.s4];
+  if(T.edit){
+    const m=S.members.find(x=>x.id===T.edit); Object.assign(m,{name,ageGroup:age,sens,cross:T.cross});
+  }else{
+    if(extras()>=limit()){ if(!S.pro) return openPro(); return back(); }  // sınır kontrolü sunucu/ödeme tarafında da doğrulanmalı
+    const id="m_"+Date.now(); S.members.push({id,name,ageGroup:age,sens,cross:T.cross}); S.active=id;
+  }
+  save(); topbar(); back();
+};
+$("s4del").onclick=()=>{
+  if(!T.edit||T.edit===S.members[0].id) return;
+  S.members=S.members.filter(m=>m.id!==T.edit);
+  if(!S.members.some(m=>m.id===S.active)) S.active=S.members[0].id;
+  save(); topbar(); T.from="screen-2"; back();
+};
+
+/* ===== Ekran 5: Pro ===== */
+function openPro(){
+  T.from=IDS.find(s=>!$(s).classList.contains("hidden"))||"screen-2";
+  $("payNote").textContent=PAYMENT_ENABLED?"Pro aboneliğiyle 6 aile üyesine kadar profil ekleyebilirsin.":"Demo modu: ödeme sistemi henüz bağlı değil. Butona basınca Pro bu cihazda test amaçlı açılır.";
+  $("buyPro").textContent=PAYMENT_ENABLED?"Pro'ya Geç":"Pro'yu Dene (Demo)";
+  show("screen-5");
+}
+async function startPurchase(){
+  // TODO: Gerçek ödeme akışı burada başlatılmalı. Başarılı olunca (ve mümkünse sunucuda doğrulanınca) activatePro() çağır.
+  return false;
+}
+function activatePro(){S.pro=true;save();}
+$("buyPro").onclick=async()=>{
+  const ok=PAYMENT_ENABLED?await startPurchase():true;
+  if(ok){activatePro();openS4(null);}
+};
+$("s5cancel").onclick=()=>{T.from==="screen-3"&&T.last?back():show("screen-2");};
+
+/* ===== Kamera ===== */
+function stopCam(){
+  mode=""; if(timer){clearInterval(timer);timer=null;}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  const v=$("vid"); v.srcObject=null; v.classList.add("hidden");
+  $("guide").classList.add("hidden"); $("camPh").classList.remove("hidden"); $("bCap").classList.add("hidden");
+  $("bBar").textContent="Barkod Oku"; $("bIng").textContent="İçindekileri Oku";
+}
+function camErr(e){
+  const n=(e&&e.name)||"";
+  if(n==="NotAllowedError"||n==="SecurityError"||/denied/i.test(e&&e.message||"")){
+    let m="Kamera izni verilmedi. Adres çubuğundaki kilit/kamera simgesine dokunup Kamera iznini 'İzin ver' yap ve sayfayı yenile.";
+    if(window.self!==window.top) m+=" Sayfa bir çerçeve (iframe) içinde açılmış görünüyor; doğrudan tarayıcıda aç.";
+    if(!window.isSecureContext) m+=" Ayrıca kamera için HTTPS gerekir.";
+    return m+" Canlı kamera yerine aşağıdaki Fotoğrafla düğmelerini kullanabilirsin.";
+  }
+  if(n==="NotFoundError") return "Bu cihazda kamera bulunamadı. Elle barkod girebilir veya fotoğraf yükleyebilirsin.";
+  if(n==="NotReadableError") return "Kamera başka bir uygulama tarafından kullanılıyor olabilir. Diğer uygulamaları kapatıp tekrar dene.";
+  return "Kamera açılamadı: "+((e&&e.message)||"bilinmeyen hata")+". Elle barkod girebilir veya fotoğraf yükleyebilirsin.";
+}
+async function openCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) throw new Error("Tarayıcı kamerayı desteklemiyor veya HTTPS gerekiyor. Aşağıdan elle barkod girebilir ya da fotoğraf yükleyebilirsin.");
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false});}
+  catch(e){stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}
+  const v=$("vid"); v.srcObject=stream; await v.play();
+  $("camPh").classList.add("hidden"); v.classList.remove("hidden"); $("guide").classList.remove("hidden");
+}
+$("bBar").onclick=async()=>{
+  if(mode==="bar"){stopCam();status("");return;}
+  stopCam(); status("Kamera açılıyor...","working");
+  try{
+    await openCam(); mode="bar";
+    $("bBar").textContent="Kamerayı Kapat"; $("guideTag").textContent="Barkodu çerçeveye hizala";
+    status("Barkod taranıyor...","working");
+    const v=$("vid"),c=$("cv"),ctx=c.getContext("2d");
+    const nat=("BarcodeDetector" in window)?new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]}):null;
+    const fb=(!nat&&window.Html5Qrcode)?new Html5Qrcode("hq"):null;
+    if(!nat&&!fb){stopCam();return status("Barkod okuyucu yüklenemedi. Elle barkod girebilir veya fotoğraf yükleyebilirsin.","error");}
+    let busy=false;
+    timer=setInterval(async()=>{
+      if(mode!=="bar"||busy||v.readyState<2) return; busy=true;
+      try{
+        let code=null;
+        if(nat){const r=await nat.detect(v); if(r&&r[0]&&r[0].rawValue) code=r[0].rawValue;}
+        else{
+          c.width=v.videoWidth||640;c.height=v.videoHeight||480;ctx.drawImage(v,0,0,c.width,c.height);
+          const b=await new Promise(r=>c.toBlob(r,"image/jpeg",.85));
+          if(b) code=await fb.scanFile(new File([b],"f.jpg",{type:"image/jpeg"}),false);
+        }
+        if(code){stopCam();await onCode(code.trim());}
+      }catch(_){}finally{busy=false;}
+    },nat?350:700);
+  }catch(e){stopCam();status(camErr(e),"error");}
+};
+$("bIng").onclick=async()=>{
+  if(mode==="ing"){stopCam();status("");return;}
+  stopCam(); status("Kamera açılıyor...","working");
+  try{
+    await openCam(); mode="ing";
+    $("bIng").textContent="Kamerayı Kapat"; $("guideTag").textContent="İçindekiler kısmını hizala";
+    $("bCap").classList.remove("hidden");
+    status("İçindekiler yazısını netleştirip düğmeye bas. Daha net sonuç için fotoğraf yüklemeyi de dene.","working");
+  }catch(e){stopCam();status(camErr(e),"error");}
+};
+$("bCap").onclick=async()=>{
+  const v=$("vid"); if(v.readyState<2) return status("Görüntü henüz hazır değil, tekrar dene.","error");
+  const c=$("cv"); c.width=v.videoWidth||1280; c.height=v.videoHeight||720; c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+  stopCam(); runOcr(c);
+};
+function loadPhoto(e,cb){
+  const f=e.target.files&&e.target.files[0]; if(!f) return;
+  const img=new Image(), url=URL.createObjectURL(f);
+  img.onload=()=>{
+    const sc=Math.min(1,2000/Math.max(img.width,img.height)), c=$("cv");
+    c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); e.target.value=""; cb(c);
+  };
+  img.onerror=()=>{status("Fotoğraf açılamadı.","error");URL.revokeObjectURL(url);};
+  img.src=url;
+}
+async function decodeBarcode(canvas){
+  if("BarcodeDetector" in window){
+    try{const r=await new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]}).detect(canvas); if(r&&r[0]&&r[0].rawValue) return r[0].rawValue;}catch(_){}
+  }
+  if(window.Html5Qrcode){
+    try{const b=await new Promise(r=>canvas.toBlob(r,"image/jpeg",.92)); return await new Html5Qrcode("hq").scanFile(new File([b],"p.jpg",{type:"image/jpeg"}),false);}catch(_){}
+  }
+  return null;
+}
+$("photoIng").onchange=e=>loadPhoto(e,runOcr);
+$("photoBar").onchange=e=>loadPhoto(e,async c=>{
+  status("Barkod aranıyor...","working");
+  const code=await decodeBarcode(c);
+  if(code) onCode(code.trim());
+  else status("Fotoğraftan barkod okunamadı. Barkodu daha yakından, düz ve net çekmeyi dene ya da numarayı elle yaz.","error");
+});
+async function runOcr(canvas){
+  status("Metin okunuyor... (ilk seferde dil verisi indirilir)","working");
+  try{
+    if(!window.Tesseract) throw new Error("ocr");
+    const w=await Tesseract.createWorker("tur+eng",1,{logger:m=>{if(m.status==="recognizing text") status("Metin okunuyor %"+Math.round(m.progress*100),"working");}});
+    const r=await w.recognize(canvas); await w.terminate();
+    const txt=((r&&r.data&&r.data.text)||"").replace(/\s+/g," ").trim();
+    status("");
+    result("Kameradan Okunan Etiket",txt.length>10?txt:null,"",null);
+  }catch(e){status("");result("Kameradan Okunan Etiket",null,"",null);}
+}
+
+/* ===== Barkod arama ===== */
+$("bMan").onclick=()=>{const c=$("manual").value.replace(/\D/g,""); if(c.length<8) return status("Geçerli bir barkod gir (8–14 hane).","error"); stopCam(); onCode(c);};
+async function onCode(code){
+  status(`Barkod okundu (${code}), ürün aranıyor...`,"working");
+  if(LOCAL_DB[code]){status("");return result(LOCAL_DB[code].title,LOCAL_DB[code].ingredients,code,null);}
+  const ac=new AbortController(), to=setTimeout(()=>ac.abort(),9000);
+  try{
+    const res=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_tr,ingredients_text,ingredients_text_tr,allergens_tags,traces_tags,nutriments`,{signal:ac.signal});
+    if(!res.ok) throw new Error("http");
+    const d=await res.json();
+    if(d.status===1&&d.product){
+      const p=d.product, n=p.nutriments||{};
+      status("");
+      result(p.product_name_tr||p.product_name||`Barkodlu Ürün (${code})`,(p.ingredients_text_tr||p.ingredients_text||"").trim()||null,code,
+        {al:p.allergens_tags||[],tr:p.traces_tags||[],salt:+n.salt_100g||0,sugar:+n.sugars_100g||0});
+    }else status(`Barkod (${code}) veritabanında yok. 'İçindekileri Oku' ile etiketi okutabilirsin.`,"error");
+  }catch(e){status(`Barkod (${code}) okundu ama ürün bilgisine ulaşılamadı. İnterneti kontrol et veya 'İçindekileri Oku'yu dene.`,"error");}
+  finally{clearTimeout(to);}
+}
+
+/* ===== Analiz ===== */
+function analyze(text,extra){
+  const map=new Map();
+  fold(text).split(/[.;]+/).forEach(seg=>{
+    const trace=TRACE.test(seg);
+    K.forEach(it=>{
+      let t=seg; it.x.forEach(x=>{t=t.split(fold(x)).join(" ");});
+      const hit=it.t.find(w=>hasTerm(t,w)); if(!hit) return;
+      const p=map.get(it.id); if(!p) map.set(it.id,{...it,hit,trace}); else if(p.trace&&!trace) p.trace=false;
+    });
+  });
+  if(extra){
+    const addTag=(tag,isTrace)=>{
+      const id=TAGMAP[tag]; if(!id) return; const it=K.find(k=>k.id===id), p=map.get(id);
+      if(!p) map.set(id,{...it,hit:"veritabanı etiketi",trace:isTrace}); else if(!isTrace) p.trace=false;
+    };
+    extra.tr.forEach(t=>addTag(t,true)); extra.al.forEach(t=>addTag(t,false));
+    if(extra.salt>1.5){const it=K.find(k=>k.id==="tuz"),p=map.get("tuz"); const o={...it,hit:"besin değeri",trace:false,msg:`100 g'da ${extra.salt.toFixed(1)} g tuz (yüksek düzey).`}; map.set("tuz",p?{...p,msg:o.msg,trace:false}:o);}
+    if(extra.sugar>22.5){const it=K.find(k=>k.id==="seker"),p=map.get("seker"); const o={...it,hit:"besin değeri",trace:false,msg:`100 g'da ${extra.sugar.toFixed(1)} g şeker (yüksek düzey).`}; map.set("seker",p?{...p,msg:o.msg,trace:false}:o);}
+  }
+  return [...map.values()];
+}
+const rel=(d,m)=>d.sev!=="ok"&&(d.p.some(x=>m.sens.includes(x))||(d.ages&&d.ages.includes(m.ageGroup)));
+const line=d=>`<div class="ln">• <strong>${esc(d.title)}:</strong> ${d.trace?"Üretimde eser miktar / çapraz bulaş ifadesi var.":esc(d.msg)}</div>`;
+
+function result(title,ing,code,extra){
+  T.last={title,ing,code,extra};
+  const m=active(), text=ing||"";
+  const det=(ing||extra)?analyze(text,extra):[];
+  $("s3t").textContent=title;
+  $("s3m").textContent=(code?`Barkod: ${code} • `:"")+`Aktif Profil: ${m.name}`;
+  $("s3i").value=text;
+  const am=text.match(/alerjen[^.]*\./i); $("s3al").textContent=am?am[0]:"";
+  const b=$("s3b"), area=$("s3a"), cw=$("s3cw"), cl=$("s3c");
+
+  if(!ing&&!det.length){
+    b.className="badge info"; b.textContent="Analiz yapılamadı";
+    area.innerHTML=`<div class="ip" style="background:var(--ib)">İçindekiler okunamadı veya kayıtlı değil. Işıklı ortamda yaklaşıp yeniden dene, fotoğraf yükle ya da aşağıya içindekileri elle yazıp <em>Yeniden Analiz Et</em>'e bas. Bu durumda ürünün güvenli olduğu anlamına gelmez.</div>`;
+    cw.classList.add("hidden"); return show("screen-3");
+  }
+  cw.classList.remove("hidden");
+
+  const am2=det.filter(d=>rel(d,m));
+  const danger=am2.filter(d=>d.sev==="danger"&&!d.trace), trace=am2.filter(d=>d.trace), warn=am2.filter(d=>d.sev==="warn"&&!d.trace);
+  const fam=[]; S.members.forEach(o=>{
+    if(o.id===m.id||!o.cross||!o.sens.length&&o.ageGroup!=="Çocuk / Genç") return;
+    const h=det.filter(d=>rel(d,o)); if(h.length) fam.push({o,h});
+  });
+
+  if(danger.length){b.className="badge danger";b.textContent="Uyarı: Hassasiyet profiliyle uyumsuz";}
+  else if(warn.length||trace.length||fam.length){b.className="badge warn";b.textContent=trace.length&&!warn.length?"Eser miktar / çapraz bulaş riski":"Dikkat edilmesi gereken bileşen";}
+  else{b.className="badge info";b.textContent=m.sens.length?"Uyarı bulunamadı — etiketi yine de kendin kontrol et":"Temel etiket bilgisi (hassasiyet seçilmedi)";}
+
+  let h="";
+  if(danger.length) h+=`<div class="al"><div class="alt">${esc(m.name)} için uyarı</div>${danger.map(line).join("")}</div>`;
+  const soft=[...warn,...trace];
+  if(soft.length) h+=`<div class="al warn"><div class="alt">${esc(m.name)} için dikkat</div>${soft.map(line).join("")}</div>`;
+  if(!m.sens.length) h+=`<div class="ip" style="background:var(--ib)"><strong>Hassasiyet seçili değil.</strong> <em>Profil</em> menüsünden seçersen kişisel uyarılar da görünür.</div>`;
+  if(fam.length) h+=`<div class="al warn"><div class="alt">Diğer aile üyeleri için dikkat</div>${fam.map(f=>`<div class="ln">• <strong>${esc(f.o.name)}:</strong> ${f.h.map(x=>esc(x.title)+(x.trace?" (iz)":"")).join(", ")}</div>`).join("")}</div>`;
+  area.innerHTML=h;
+
+  let ch=det.map(d=>`<div class="cr"><strong>${esc(d.title)}</strong> <span style="color:var(--mu);font-size:.76rem">(${esc(d.hit)})</span><br>${esc(d.role)}</div>`).join("");
+  const codes=[...new Set((fold(text).match(/\be\s?-?\d{3,4}[a-i]?\b/g)||[]).map(c=>c.replace(/[\s-]/g,"").toUpperCase()))];
+  if(codes.length) ch+=`<div class="cr"><strong>Tespit edilen E-kodları:</strong> ${esc(codes.join(", "))}<br><span style="color:var(--mu)">Anlamı için JECFA veya EFSA veritabanında ara.</span></div>`;
+  cl.innerHTML=ch||`<div style="color:var(--mu)">Kayıtlı bileşen eşleşmesi bulunmadı. Bu, listede olmayan bir bileşen olmadığı anlamına gelmez; içindekileri kendin oku.</div>`;
+  show("screen-3");
+}
+$("s3re").onclick=()=>{const v=$("s3i").value.trim(); result(T.last?T.last.title:"Elle Girilen İçerik",v||null,T.last?T.last.code:"",T.last?T.last.extra:null);};
+$("s3back").onclick=()=>show("screen-2");
+
+/* ===== Başlangıç ===== */
+chips("s1c",T.s1);
+if(S.done){
+  const m=S.members[0]; $("s1n").value=m.name; $("s1a").value=m.ageGroup; T.s1=new Set(m.sens);
+  topbar(); history.replaceState({s:"screen-2"},""); show("screen-2",false);
+}else{
+  history.replaceState({s:"screen-1"},""); show("screen-1",false);
+}
+</script>
+</body>
+</html>
