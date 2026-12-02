@@ -99,14 +99,14 @@ summary{font-size:.86rem;font-weight:800;cursor:pointer}
    <div id="guide" class="guide hidden"><span id="guideTag">Çerçeveye hizala</span></div>
   </div>
   <div class="fg"><button type="button" id="bBar" class="bp">Barkod Oku</button></div>
-  <div class="fg"><button type="button" id="bIng" class="bo">İçindekileri Oku</button>
-   <button type="button" id="bCap" class="bp hidden" style="margin-top:8px">Görüntüyü Al ve Kontrol Et</button></div>
+  <div class="fg"><button type="button" id="bIng" class="bo">📷 İçindekileri Oku</button>
+   <input type="file" id="photoIng" accept="image/*" capture="environment" hidden>
+   <p class="sub" style="margin:6px 0 0">Telefonun kamerası açılır; çektikten sonra içindekiler yazısının üzerine dikdörtgen çizersin.</p></div>
   <div class="fg"><label class="fl" for="manual">Barkodu elle gir</label>
    <div class="row"><input type="tel" id="manual" inputmode="numeric" placeholder="Örn. 8690504..." maxlength="14"><button type="button" id="bMan" class="bs">Ara</button></div></div>
   <div class="fg" style="margin-bottom:0"><label class="fl">Canlı kamera açılmıyorsa telefonun kamerasıyla fotoğraf çek</label>
    <label class="bo" style="display:block;text-align:center;margin-bottom:8px">📷 Barkodu Fotoğrafla<input type="file" id="photoBar" accept="image/*" capture="environment" hidden></label>
-   <label class="bo" style="display:block;text-align:center">📷 İçindekileri Fotoğrafla<input type="file" id="photoIng" accept="image/*" capture="environment" hidden></label>
-   <p class="sub" style="margin:8px 0 0">İçindekiler için yalnızca o yazıyı düz, yakın ve yansımasız çek; satırlar kadrajda baştan sona görünsün. Barkod varsa barkodu fotoğraflamak daha güvenilirdir.</p></div>
+   <p class="sub" style="margin:8px 0 0">Fotoğrafta barkod görünüyorsa ürün otomatik bulunup içindekiler getirilir. Barkod yoksa yazının olduğu alanı seçip okutursun.</p></div>
   <div id="strip" class="st hidden" role="status"></div>
  </div>
 </section>
@@ -175,6 +175,11 @@ summary{font-size:.86rem;font-weight:800;cursor:pointer}
  </div>
 </section>
 
+<div id="crop" class="hidden" style="position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column">
+ <div id="cropHint" style="color:#fff;padding:12px 14px;font-size:.9rem">İçindekiler yazısının üzerine parmağınla dikdörtgen çiz</div>
+ <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center"><canvas id="cropCv" style="touch-action:none"></canvas></div>
+ <div class="row" style="padding:10px 10px calc(10px + env(safe-area-inset-bottom))"><button type="button" id="cropCancel" class="bs">İptal</button><button type="button" id="cropAll" class="bs">Tümü</button><button type="button" id="cropGo" class="bp" style="flex:1">Seçimi Oku</button></div>
+</div>
 <canvas id="cv" class="hidden"></canvas>
 <div id="hq" class="hidden"></div>
 
@@ -349,8 +354,8 @@ function stopCam(){
   mode=""; if(timer){clearInterval(timer);timer=null;}
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
   const v=$("vid"); v.srcObject=null; v.classList.add("hidden");
-  $("guide").classList.add("hidden"); $("camPh").classList.remove("hidden"); $("bCap").classList.add("hidden");
-  $("bBar").textContent="Barkod Oku"; $("bIng").textContent="İçindekileri Oku";
+  $("guide").classList.add("hidden"); $("camPh").classList.remove("hidden");
+  $("bBar").textContent="Barkod Oku";
 }
 function camErr(e){
   const n=(e&&e.name)||"";
@@ -358,7 +363,7 @@ function camErr(e){
     let m="Kamera izni verilmedi. Adres çubuğundaki kilit/kamera simgesine dokunup Kamera iznini 'İzin ver' yap ve sayfayı yenile.";
     if(window.self!==window.top) m+=" Sayfa bir çerçeve (iframe) içinde açılmış görünüyor; doğrudan tarayıcıda aç.";
     if(!window.isSecureContext) m+=" Ayrıca kamera için HTTPS gerekir.";
-    return m+" Canlı kamera yerine aşağıdaki Fotoğrafla düğmelerini kullanabilirsin.";
+    return m+" Canlı kamera yerine 'Barkodu Fotoğrafla' ya da 'İçindekileri Oku' düğmesini kullanabilirsin.";
   }
   if(n==="NotFoundError") return "Bu cihazda kamera bulunamadı. Elle barkod girebilir veya fotoğraf yükleyebilirsin.";
   if(n==="NotReadableError") return "Kamera başka bir uygulama tarafından kullanılıyor olabilir. Diğer uygulamaları kapatıp tekrar dene.";
@@ -398,21 +403,7 @@ $("bBar").onclick=async()=>{
     },nat?350:700);
   }catch(e){stopCam();status(camErr(e),"error");}
 };
-$("bIng").onclick=async()=>{
-  if(mode==="ing"){stopCam();status("");return;}
-  stopCam(); status("Kamera açılıyor...","working");
-  try{
-    await openCam(); mode="ing";
-    $("bIng").textContent="Kamerayı Kapat"; $("guideTag").textContent="İçindekiler kısmını hizala";
-    $("bCap").classList.remove("hidden");
-    status("İçindekiler yazısını netleştirip düğmeye bas. Daha net sonuç için fotoğraf yüklemeyi de dene.","working");
-  }catch(e){stopCam();status(camErr(e),"error");}
-};
-$("bCap").onclick=async()=>{
-  const v=$("vid"); if(v.readyState<2) return status("Görüntü henüz hazır değil, tekrar dene.","error");
-  const c=$("cv"); c.width=v.videoWidth||1280; c.height=v.videoHeight||720; c.getContext("2d").drawImage(v,0,0,c.width,c.height);
-  stopCam(); runOcr(c);
-};
+$("bIng").onclick=()=>{T.pending=null;stopCam();status("");$("photoIng").click();};
 function loadPhoto(e,cb,max=2000){
   const f=e.target.files&&e.target.files[0]; if(!f) return;
   const img=new Image(), url=URL.createObjectURL(f);
@@ -433,7 +424,7 @@ async function decodeBarcode(canvas){
   }
   return null;
 }
-$("photoIng").onchange=e=>loadPhoto(e,runOcr,3200);
+$("photoIng").onchange=e=>loadPhoto(e,ingredientFlow,3200);
 $("photoBar").onchange=e=>loadPhoto(e,async c=>{
   status("Barkod aranıyor...","working");
   const code=await decodeBarcode(c);
@@ -468,31 +459,43 @@ async function runOcr(canvas){
     const conf=r.data.confidence||0;
     status("");
     if(conf<60||good<8||!/i[cç]indekiler/i.test(raw)&&good<15){
-      result("Kameradan Okunan Etiket",null,"",null);
+      const pt=T.pending;
+      result(pt?pt.title:"Kameradan Okunan Etiket",null,pt?pt.code:"",pt?pt.extra:null);
       $("s3i").value=raw;
       $("s3a").innerHTML=`<div class="ip" style="background:var(--ib)">${esc(OCR_TIP)}<br><br>Okunan ham metin aşağıda; yanlışları düzeltip <em>Yeniden Analiz Et</em>'e basabilirsin.</div>`;
-    }else result("Kameradan Okunan Etiket",cutIngredients(raw),"",null);
-  }catch(e){status("");result("Kameradan Okunan Etiket",null,"",null);}
+    }else{
+      const pt=T.pending, ing=cutIngredients(raw);
+      result(pt?pt.title:"Kameradan Okunan Etiket",ing,pt?pt.code:"",pt?pt.extra:null);
+      if(pt){putP(pt.code,{title:pt.title,ingredients:ing}); T.pending=null;}
+    }
+  }catch(e){status("");const pt=T.pending; result(pt?pt.title:"Kameradan Okunan Etiket",null,pt?pt.code:"",pt?pt.extra:null);}
 }
 
 /* ===== Barkod arama ===== */
 $("bMan").onclick=()=>{const c=$("manual").value.replace(/\D/g,""); if(c.length<8) return status("Geçerli bir barkod gir (8–14 hane).","error"); stopCam(); onCode(c);};
-async function onCode(code){
+async function onCode(code,ocrCv){
+  T.pending=null;
   status(`Barkod okundu (${code}), ürün aranıyor...`,"working");
-  if(LOCAL_DB[code]){status("");return result(LOCAL_DB[code].title,LOCAL_DB[code].ingredients,code,null);}
+  const known=LOCAL_DB[code]||getP(code);
+  if(known){status("");return result(known.title,known.ingredients,code,null);}
   const ac=new AbortController(), to=setTimeout(()=>ac.abort(),9000);
+  let p=null, fail=false;
   try{
-    const res=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_tr,ingredients_text,ingredients_text_tr,allergens_tags,traces_tags,nutriments`,{signal:ac.signal});
-    if(!res.ok) throw new Error("http");
-    const d=await res.json();
-    if(d.status===1&&d.product){
-      const p=d.product, n=p.nutriments||{};
-      status("");
-      result(p.product_name_tr||p.product_name||`Barkodlu Ürün (${code})`,(p.ingredients_text_tr||p.ingredients_text||"").trim()||null,code,
-        {al:p.allergens_tags||[],tr:p.traces_tags||[],salt:+n.salt_100g||0,sugar:+n.sugars_100g||0});
-    }else status(`Barkod (${code}) veritabanında yok. 'İçindekileri Oku' ile etiketi okutabilirsin.`,"error");
-  }catch(e){status(`Barkod (${code}) okundu ama ürün bilgisine ulaşılamadı. İnterneti kontrol et veya 'İçindekileri Oku'yu dene.`,"error");}
-  finally{clearTimeout(to);}
+    const res=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_tr,product_name_en,ingredients_text,ingredients_text_tr,ingredients_text_en,ingredients_text_fr,ingredients_text_de,ingredients,allergens_tags,traces_tags,nutriments`,{signal:ac.signal});
+    if(res.status!==404){ if(!res.ok) throw new Error("http"); const d=await res.json(); if(d.status===1&&d.product) p=d.product; }
+  }catch(e){fail=true;}finally{clearTimeout(to);}
+  status("");
+  let title=`Barkodlu Ürün (${code})`, extra=null;
+  if(p){
+    const n=p.nutriments||{}, clean=t=>(t||"").replace(/_/g,"").replace(/\s+/g," ").trim();
+    const ing=clean(p.ingredients_text_tr||p.ingredients_text||p.ingredients_text_en||p.ingredients_text_fr||p.ingredients_text_de||(Array.isArray(p.ingredients)?p.ingredients.map(i=>i.text).filter(Boolean).join(", "):""))||null;
+    extra={al:p.allergens_tags||[],tr:p.traces_tags||[],salt:+n.salt_100g||0,sugar:+n.sugar_100g||+n.sugars_100g||0};
+    title=p.product_name_tr||p.product_name||p.product_name_en||title;
+    if(ing||extra.al.length||extra.tr.length) return result(title,ing,code,extra);
+  }
+  T.pending={code,title,extra,fail};
+  if(ocrCv) return openCrop(ocrCv,(p?"Ürün bulundu ama içindekiler kayıtlı değil":fail?"Ürün bilgisine ulaşılamadı":"Ürün veritabanında yok")+". İçindekiler yazısının üzerine dikdörtgen çiz; bu ürüne kaydedilecek.");
+  result(title,null,code,extra);
 }
 
 /* ===== Analiz ===== */
@@ -525,14 +528,18 @@ function result(title,ing,code,extra){
   const m=active(), text=ing||"";
   const det=(ing||extra)?analyze(text,extra):[];
   $("s3t").textContent=title;
-  $("s3m").textContent=(code?`Barkod: ${code} • `:"")+`Aktif Profil: ${m.name}`;
+  $("s3m").textContent=(code?`Barkod: ${code} • `:"")+`Aktif Profil: ${m.name}`+(code&&!LOCAL_DB[code]&&getP(code)?" • Senin okuttuğun içerik (hatalıysa düzelt)":"");
   $("s3i").value=text;
   const am=text.match(/alerjen[^.]*\./i); $("s3al").textContent=am?am[0]:"";
   const b=$("s3b"), area=$("s3a"), cw=$("s3cw"), cl=$("s3c");
 
   if(!ing&&!det.length){
     b.className="badge info"; b.textContent="Analiz yapılamadı";
-    area.innerHTML=`<div class="ip" style="background:var(--ib)">İçindekiler okunamadı veya kayıtlı değil. Işıklı ortamda yaklaşıp yeniden dene, fotoğraf yükle ya da aşağıya içindekileri elle yazıp <em>Yeniden Analiz Et</em>'e bas. Bu durumda ürünün güvenli olduğu anlamına gelmez.</div>`;
+    const pn=T.pending;
+    const msg=pn?(pn.fail?"Ürün bilgisine ulaşılamadı; internet bağlantını kontrol et ya da etiketi fotoğraflayıp okut.":"Bu barkod için içindekiler kayıtlı değil. Etiketi fotoğraflayıp içindekiler yazısını seçersen okunur ve bu ürüne kaydedilir; sonraki taramada otomatik gelir."):"İçindekiler okunamadı veya kayıtlı değil. Işıklı ortamda yaklaşıp yeniden dene, fotoğraf yükle ya da aşağıya içindekileri elle yazıp <em>Yeniden Analiz Et</em>'e bas.";
+    area.innerHTML=`<div class="ip" style="background:var(--ib)">${msg} Bu durumda ürünün güvenli olduğu anlamına gelmez.</div>`;
+    area.insertAdjacentHTML("beforeend",'<button type="button" class="bo" id="s3ph">📷 İçindekileri Fotoğrafla</button>');
+    $("s3ph").onclick=()=>{show("screen-2");$("photoIng").click();};
     cw.classList.add("hidden"); return show("screen-3");
   }
   cw.classList.remove("hidden");
@@ -562,8 +569,63 @@ function result(title,ing,code,extra){
   cl.innerHTML=ch||`<div style="color:var(--mu)">Kayıtlı bileşen eşleşmesi bulunmadı. Bu, listede olmayan bir bileşen olmadığı anlamına gelmez; içindekileri kendin oku.</div>`;
   show("screen-3");
 }
-$("s3re").onclick=()=>{const v=$("s3i").value.trim(); result(T.last?T.last.title:"Elle Girilen İçerik",v||null,T.last?T.last.code:"",T.last?T.last.extra:null);};
-$("s3back").onclick=()=>show("screen-2");
+$("s3re").onclick=()=>{const v=$("s3i").value.trim(); if(T.last&&T.last.code&&v) putP(T.last.code,{title:T.last.title,ingredients:v}); result(T.last?T.last.title:"Elle Girilen İçerik",v||null,T.last?T.last.code:"",T.last?T.last.extra:null);};
+$("s3back").onclick=()=>{T.pending=null;show("screen-2");};
+
+/* ===== Ürün önbelleği (kullanıcının düzelttiği içindekiler barkodla saklanır) ===== */
+const PK=LS_KEY+"_p";
+function getP(c){try{return (JSON.parse(localStorage.getItem(PK))||{})[c]||null;}catch(e){return null;}}
+function putP(c,v){try{const o=JSON.parse(localStorage.getItem(PK))||{};o[c]=v;localStorage.setItem(PK,JSON.stringify(o));}catch(e){}}
+
+/* ===== İçindekiler akışı: önce barkod, bulunamazsa seçmeli OCR ===== */
+async function ingredientFlow(c){
+  if(T.pending){status("");return openCrop(c,"İçindekiler yazısının üzerine dikdörtgen çiz; bu ürüne kaydedilecek.");}
+  status("Fotoğrafta barkod aranıyor...","working");
+  const code=await decodeBarcode(c);
+  if(code) return onCode(code.trim(),c);
+  status(""); openCrop(c,"Barkod bulunamadı. İçindekiler yazısının üzerine parmağınla dikdörtgen çiz.");
+}
+const crop={src:null,rect:null,sc:1};
+function openCrop(src,msg){
+  const k=document.createElement("canvas"); k.width=src.width; k.height=src.height; k.getContext("2d").drawImage(src,0,0);
+  crop.src=k; crop.rect=null;
+  const cv=$("cropCv"), sc=Math.min(window.innerWidth/k.width,(window.innerHeight*.68)/k.height,1); crop.sc=sc;
+  cv.width=Math.round(k.width*sc); cv.height=Math.round(k.height*sc);
+  $("cropHint").textContent=msg||"İçindekiler yazısının üzerine dikdörtgen çiz";
+  drawCrop(); status(""); $("crop").classList.remove("hidden");
+}
+function drawCrop(){
+  const cv=$("cropCv"), x=cv.getContext("2d"), r=crop.rect;
+  x.drawImage(crop.src,0,0,cv.width,cv.height);
+  if(r&&r.w>2&&r.h>2){
+    x.fillStyle="rgba(0,0,0,.55)"; x.fillRect(0,0,cv.width,cv.height);
+    x.drawImage(crop.src,r.x/crop.sc,r.y/crop.sc,r.w/crop.sc,r.h/crop.sc,r.x,r.y,r.w,r.h);
+    x.strokeStyle="#2dd4bf"; x.lineWidth=3; x.strokeRect(r.x,r.y,r.w,r.h);
+  }
+}
+(function(){
+  const cc=$("cropCv"); let st=null;
+  const cl=(v,m)=>Math.max(0,Math.min(m,v));
+  const pt=e=>{const b=cc.getBoundingClientRect();return {x:cl((e.clientX-b.left)*cc.width/b.width,cc.width),y:cl((e.clientY-b.top)*cc.height/b.height,cc.height)};};
+  cc.onpointerdown=e=>{cc.setPointerCapture(e.pointerId); st=pt(e); crop.rect=null;};
+  cc.onpointermove=e=>{ if(!st) return; const p=pt(e);
+    crop.rect={x:Math.min(st.x,p.x),y:Math.min(st.y,p.y),w:Math.abs(p.x-st.x),h:Math.abs(p.y-st.y)}; drawCrop(); };
+  cc.onpointerup=cc.onpointercancel=()=>{st=null;};
+})();
+function readCrop(full){
+  const r=crop.rect, k=crop.src; let sx=0,sy=0,sw=k.width,sh=k.height;
+  if(!full){
+    if(!r||r.w<30||r.h<30){$("cropHint").textContent="Önce yazının üzerine parmağınla dikdörtgen çiz.";return;}
+    sx=r.x/crop.sc; sy=r.y/crop.sc; sw=r.w/crop.sc; sh=r.h/crop.sc;
+  }
+  const up=sw<1600?Math.min(3,1600/sw):1, o=document.createElement("canvas");
+  o.width=Math.round(sw*up); o.height=Math.round(sh*up);
+  o.getContext("2d").drawImage(k,sx,sy,sw,sh,0,0,o.width,o.height);
+  $("crop").classList.add("hidden"); runOcr(o);
+}
+$("cropGo").onclick=()=>readCrop(false);
+$("cropAll").onclick=()=>readCrop(true);
+$("cropCancel").onclick=()=>{$("crop").classList.add("hidden");status("");};
 
 /* ===== Başlangıç ===== */
 chips("s1c",T.s1);
