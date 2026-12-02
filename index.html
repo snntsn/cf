@@ -166,9 +166,9 @@ summary{font-size:.85rem;font-weight:800;cursor:pointer;color:var(--tx)}
 
   <div id="strip" class="st hidden" role="status"></div>
 
-  <div id="barFb" class="fg hidden" style="margin-top:10px;margin-bottom:0">
-   <label class="bo" style="display:block;text-align:center">📸 Barkodu Fotoğrafla (Alternatif)<input type="file" id="photoBar" accept="image/*" capture="environment" hidden></label>
-   <p class="sub" style="margin:6px 0 0">Canlı kamera odaklanamadıysa barkodun net bir fotoğrafını çekebilirsin.</p>
+  <div id="barFb" class="fg" style="margin-top:10px;margin-bottom:0">
+   <label class="bo" style="display:block;text-align:center">📸 Barkodu Fotoğrafla<input type="file" id="photoBar" accept="image/*" capture="environment" hidden></label>
+   <p class="sub" style="margin:6px 0 0">Canlı kamera okumazsa veya odaklanamazsa bu seçeneği kullanarak barkodun net bir fotoğrafını çekebilirsin.</p>
   </div>
 
   <details>
@@ -228,9 +228,11 @@ summary{font-size:.85rem;font-weight:800;cursor:pointer;color:var(--tx)}
   <details>
    <summary>Bilgi Kaynakları ve Önemli Hatırlatma</summary>
    <a class="sl" href="https://www.tarimorman.gov.tr/" target="_blank" rel="noopener noreferrer">T.C. Tarım ve Orman Bakanlığı <span>↗</span></a>
+   <a class="sl" href="https://www.mevzuat.gov.tr/" target="_blank" rel="noopener noreferrer">Mevzuat Bilgi Sistemi — Türk Gıda Kodeksi <span>↗</span></a>
+   <a class="sl" href="https://www.titck.gov.tr/" target="_blank" rel="noopener noreferrer">T.C. Sağlık Bakanlığı — TİTCK <span>↗</span></a>
    <a class="sl" href="https://www.efsa.europa.eu/" target="_blank" rel="noopener noreferrer">EFSA — Avrupa Gıda Güvenliği Otoritesi <span>↗</span></a>
+   <a class="sl" href="https://www.fao.org/fao-who-codexalimentarius/" target="_blank" rel="noopener noreferrer">FAO / WHO Codex Alimentarius <span>↗</span></a>
    <a class="sl" href="https://apps.who.int/food-additives-contaminants-jecfa-database/" target="_blank" rel="noopener noreferrer">WHO / FAO JECFA Katkı Veritabanı <span>↗</span></a>
-   <a class="sl" href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts <span>↗</span></a>
    <p style="font-size:.76rem;color:var(--mu);margin:8px 0 0">Bu uygulama alışverişte hızlı bilgi edinmene yardımcı olur; tıbbi tavsiye yerine geçmez. Kayıtlı kelime listesi sınırlıdır ve kamera okumasında harf hataları olabilir. Ciddi alerji, çölyak veya kronik rahatsızlıklarda paket üzerindeki etiketi mutlaka kendin kontrol et.</p>
   </details>
  </div>
@@ -240,7 +242,7 @@ summary{font-size:.85rem;font-weight:800;cursor:pointer;color:var(--tx)}
  <div class="card">
   <span id="s4p" class="pill">👤 Aile Üyesi Ekle</span>
   <h2 id="s4h">Yeni Profil</h2>
-  <p class="sub">Hassasiyet seçebilir ve profiline özel hassasiyet ekleyebilirsin.</p>
+  <p class="sub">Hassasiyet seçebilir, özel hassasiyet ekleyebilir ve profil arka plan rengini belirleyebilirsin.</p>
   <div class="fg"><label class="fl" for="s4n">Profil Adı / Yakınlık</label><input type="text" id="s4n" placeholder="Örn. Eş, Çocuk, Anne" maxlength="30"></div>
   <div class="fg"><label class="fl" for="s4a">Yaş Grubu</label>
    <select id="s4a"><option>Yetişkin</option><option>Çocuk / Genç</option><option>65+</option></select></div>
@@ -311,12 +313,72 @@ const BASE_K = [
  {id:"diger",title:"Diğer yaygın alerjenler (yumurta, soya, susam, hardal, kereviz, balık, sülfit)",role:"Etikette belirtilmesi zorunlu başlıca alerjen gruplarıdır.",sev:"danger",p:["diger"],msg:"Etiket alerjeni (yumurta, soya, susam, hardal, kereviz, balık, kabuklu deniz ürünü veya sülfit) tespit edildi.",t:["yumurta","soya","susam","hardal","kereviz","balik","karides","midye","sulfit","e220","acibakla","egg","sesame","mustard","celery","fish"],x:["soya sutu"]},
  {id:"azo",title:"Azo renklendiriciler (E102, E104, E110, E122, E124, E129)",role:"Yapay gıda boyası — çocuklarda dikkat ve hareketlilik üzerinde olumsuz etki oluşturabileceği belirtilir.",sev:"warn",p:[],ages:["Çocuk / Genç"],msg:"Azo grubu renklendirici içerir; çocuklarda dikkat ve aktiviteyi etkileyebileceği için tercih ederken göz önünde bulundurulmalı.",t:["e102","e104","e110","e122","e124","e129","tartrazin","gunes sarisi","azorubin"],x:[]}
 ];
+
+const E_CODE_INFO = {
+  "E100":{name:"Kurkumin",cat:"Renklendirici",desc:"Zerdeçal kökenli sarı-turuncu doğal gıda boyasıdır."},
+  "E102":{name:"Tartrazin",cat:"Renklendirici (Azo)",desc:"Sarı renk veren yapay gıda boyasıdır; hassas kişilerde ve çocuklarda dikkat edilmesi önerilir."},
+  "E104":{name:"Kinolin sarısı",cat:"Renklendirici (Azo)",desc:"Sarı renkli yapay gıda boyasıdır."},
+  "E110":{name:"Günbatımı sarısı FCF",cat:"Renklendirici (Azo)",desc:"Turuncu-sarı ton veren yapay gıda boyasıdır."},
+  "E120":{name:"Karminik asit / Karmin",cat:"Renklendirici",desc:"Koşnil böceğinden elde edilen kırmızı-mor renklendiricidir."},
+  "E122":{name:"Azorubin / Karmoizin",cat:"Renklendirici (Azo)",desc:"Kırmızı renkli yapay gıda boyasıdır."},
+  "E124":{name:"Ponsö 4R",cat:"Renklendirici (Azo)",desc:"Kırmızı ton veren yapay renklendiricidir."},
+  "E129":{name:"Allura kırmızısı AC",cat:"Renklendirici (Azo)",desc:"Kırmızı renkli yapay gıda boyasıdır."},
+  "E140":{name:"Klorofiller",cat:"Renklendirici",desc:"Yeşil renk veren bitkisel pigment grubudur."},
+  "E150A":{name:"Karamel I (Sade karamel)",cat:"Renklendirici",desc:"Şekerin ısıtılmasıyla elde edilen kahverengi renklendiricidir."},
+  "E150C":{name:"Amonyak karameli",cat:"Renklendirici",desc:"Kahverengi renk vermek için kullanılan karamel türüdür."},
+  "E150D":{name:"Sülfit amonyak karameli",cat:"Renklendirici",desc:"Koyu kahverengi renk veren karamel türüdür; sülfit bileşiği içerebilir."},
+  "E160A":{name:"Karotenler (Beta-karoten)",cat:"Renklendirici",desc:"Turuncu-sarı renklendirici ve A vitamini öncülüdür."},
+  "E162":{name:"Pancarkırmızısı / Betanin",cat:"Renklendirici",desc:"Kırmızı pancardan elde edilen doğal renklendiricidir."},
+  "E171":{name:"Titanyum dioksit",cat:"Renklendirici",desc:"Beyaz opaklık verici maddedir; gıdalarda kullanımı tartışmalı/kısıtlıdır."},
+  "E200":{name:"Sorbik asit",cat:"Koruyucu",desc:"Küf ve mayaların gelişimini yavaşlatarak raf ömrünü uzatan koruyucudur."},
+  "E202":{name:"Potasyum sorbat",cat:"Koruyucu",desc:"Gıdalarda bozulmayı geciktirmek için kullanılan yaygın koruyucudur."},
+  "E211":{name:"Sodyum benzoat",cat:"Koruyucu",desc:"Asidik ürünlerde maya, küf ve bakterilere karşı kullanılan koruyucudur."},
+  "E220":{name:"Kükürt dioksit",cat:"Koruyucu / Antioksidan",desc:"Kararmayı ve bozulmayı önleyen sülfit grubu maddedir; astım ve sülfit hassasiyetinde dikkat gerekir."},
+  "E250":{name:"Sodyum nitrit",cat:"Koruyucu / Renk sabitleyici",desc:"İşlenmiş et ürünlerinde bakteri gelişimini önlemeye ve rengi korumaya yardımcı olur."},
+  "E260":{name:"Asetik asit",cat:"Asitlik düzenleyici / Koruyucu",desc:"Sirkenin ana asididir; tat ve asitlik dengesi sağlar."},
+  "E270":{name:"Laktik asit",cat:"Asitlik düzenleyici",desc:"Mayalanma veya fermantasyonla elde edilen, ekşilik ve koruma sağlayan organik asittir."},
+  "E290":{name:"Karbondioksit",cat:"Ambalajlama gazı / Kabartıcı",desc:"İçeceklerde gazlı yapı oluşturan veya paket içinde tazeliği koruyan gazdır."},
+  "E300":{name:"Askorbik asit (C vitamini)",cat:"Antioksidan",desc:"Yağların acımasını ve meyve/ürünlerin kararmasını geciktiren antioksidandır."},
+  "E306":{name:"Tokoferolce zengin ekstrakt (E vitamini)",cat:"Antioksidan",desc:"Bitkisel yağların oksitlenip bozulmasını önlemeye yardımcı antioksidandır."},
+  "E322":{name:"Lesitinler",cat:"Emülgatör",desc:"Su ve yağın birbirine karışmasını sağlayan (çoğunlukla soya veya ayçiçeği kaynaklı) bağlayıcıdır."},
+  "E330":{name:"Sitrik asit",cat:"Asitlik düzenleyici / Antioksidan",desc:"Narenciyelerde doğal bulunan, ekşilik veren ve tazeliği koruyan asittir."},
+  "E331":{name:"Sodyum sitratlar",cat:"Asitlik düzenleyici / Stabilizör",desc:"Asitlik dengesi sağlayan ve erime/kıvamı düzenleyen tuzlardır."},
+  "E401":{name:"Sodyum aljinat",cat:"Kıvam arttırıcı / Jelleştirici",desc:"Deniz yosunundan elde edilen kıvam ve jel vericidir."},
+  "E406":{name:"Agar",cat:"Jelleştirici / Kıvam arttırıcı",desc:"Kırmızı deniz yosunlarından elde edilen bitkisel jelleştiricidir."},
+  "E407":{name:"Karragenan",cat:"Kıvam arttırıcı / Stabilizör",desc:"Kırmızı alglerden elde edilen kıvam ve yapı koruyucu maddedir."},
+  "E412":{name:"Guar gam",cat:"Kıvam arttırıcı / Stabilizör",desc:"Guar fasulyesinden elde edilen, ürünün akışkanlığını ve kıvamını koruyan lifli maddedir."},
+  "E414":{name:"Akasya gamı (Gam arabik)",cat:"Kıvam arttırıcı / Emülgatör",desc:"Akasya ağacı özünden elde edilen doğal kıvam ve bağlayıcıdır."},
+  "E415":{name:"Ksantan gam",cat:"Kıvam arttırıcı / Stabilizör",desc:"Fermantasyon yoluyla üretilen, sos ve unlu mamullerde kıvam tutan maddedir."},
+  "E420":{name:"Sorbitol",cat:"Nem verici / Tatlandırıcı",desc:"Kurumayı önleyen ve tatlılık veren şeker alkolüdür; fazlası sindirimi hassaslaştırabilir."},
+  "E422":{name:"Gliserol",cat:"Nem verici",desc:"Ürünün yumuşak ve nemli kalmasını sağlayan nem tutucudur."},
+  "E440":{name:"Pektinler",cat:"Jelleştirici / Kıvam arttırıcı",desc:"Meyvelerden (ör. elma, turunçgil) elde edilen doğal jelleştirici liftir."},
+  "E450":{name:"Difosfatlar",cat:"Kabartıcı / Stabilizör",desc:"Unlu mamullerde kabarma ve nem tutma sağlayan fosfat bileşikleridir."},
+  "E471":{name:"Yağ asitlerinin mono ve digliseritleri",cat:"Emülgatör",desc:"Yağ ve suyun ayrışmasını önleyen çok yaygın emülgatördür (bitkisel veya hayvansal yağ kaynaklı olabilir)."},
+  "E500":{name:"Sodyum karbonatlar (Karbonat / Kabartma tozu)",cat:"Kabartıcı / Asitlik düzenleyici",desc:"Hamur ve unlu ürünlerin kabarmasını sağlayan yaygın kabartıcıdır."},
+  "E503":{name:"Amonyum karbonatlar",cat:"Kabartıcı",desc:"Bisküvi ve kurabiyelerde gevrek yapı ve kabarma sağlayan kabartıcıdır."},
+  "E621":{name:"Monosodyum glutamat (MSG)",cat:"Lezzet arttırıcı",desc:"Tuzlu/umami tadı güçlendiren lezzet arttırıcıdır."}
+};
+
+function describeECode(normCode){
+  if(E_CODE_INFO[normCode]) return E_CODE_INFO[normCode];
+  const noLetter=normCode.replace(/[A-I]$/,"");
+  if(E_CODE_INFO[noLetter]) return E_CODE_INFO[noLetter];
+  const num=parseInt(noLetter.replace(/^E/,""),10);
+  if(num>=100&&num<200) return {name:normCode,cat:"Renklendirici",desc:"Ürüne renk vermek veya rengini korumak için kullanılan gıda katkı sınıfıdır."};
+  if(num>=200&&num<300) return {name:normCode,cat:"Koruyucu",desc:"Mikroorganizma kaynaklı bozulmayı geciktirerek raf ömrünü uzatmaya yardımcı katkı sınıfıdır."};
+  if(num>=300&&num<400) return {name:normCode,cat:"Antioksidan / Asitlik düzenleyici",desc:"Oksidasyonu (bozulma/kararma) yavaşlatan veya asitlik dengesi sağlayan katkı sınıfıdır."};
+  if(num>=400&&num<500) return {name:normCode,cat:"Kıvam arttırıcı / Emülgatör / Stabilizör",desc:"Kıvam, yoğunluk veya su-yağ dengesini koruyan katkı sınıfıdır."};
+  if(num>=500&&num<600) return {name:normCode,cat:"Asitlik düzenleyici / Kabartıcı",desc:"pH dengesi, topaklanma önleme veya kabarma işlevi gören katkı sınıfıdır."};
+  if(num>=600&&num<700) return {name:normCode,cat:"Lezzet arttırıcı",desc:"Ürünün mevcut lezzet profilini destekleyen katkı sınıfıdır."};
+  return {name:normCode,cat:"Gıda Katkı Maddesi",desc:"Türk Gıda Kodeksi kapsamında tanımlı gıda katkı kodudur; içeriğini paket etiketinden kontrol edebilirsin."};
+}
+
 const TAGMAP = {"en:gluten":"gluten","en:milk":"laktoz","en:nuts":"alerjen","en:peanuts":"alerjen","en:eggs":"diger","en:soybeans":"diger","en:sesame-seeds":"diger","en:mustard":"diger","en:celery":"diger","en:fish":"diger","en:crustaceans":"diger","en:sulphur-dioxide-and-sulphites":"diger"};
 const TRACE = /icerebilir|eser miktar|iz miktar|ayni tesis|ayni hatta|capraz|may contain|traces/;
 const LOCAL_DB = {"8697728950148":{title:"Kaya Kardeşler Çıtır Galeta (Tam Buğdaylı)",ingredients:"Tam buğday unu, içme suyu, bitkisel yağ, ekmek mayası, tuz, antioksidan (askorbik asit), enzimler. Alerjen Uyarısı: Gluten."}};
 
 let S = {
-  members:[{id:"m_1",name:"Ben",ageGroup:"Yetişkin",sens:[],cross:true}],
+  members:[{id:"m_1",name:"Ben",ageGroup:"Yetişkin",sens:[],cross:true,bg:"default"}],
   customSens:[],
   active:"m_1",pro:false,done:false,autoCrop:true
 };
@@ -325,10 +387,11 @@ try{
   if(r&&Array.isArray(r.members)&&r.members.length){
     S=Object.assign(S,r);
     if(!Array.isArray(S.customSens)) S.customSens=[];
+    S.members.forEach(m=>{if(!m.bg) m.bg="default";});
   }
 }catch(e){}
 const save = () => {try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}};
-let T = {s1:new Set(),s4:new Set(),edit:null,cross:true,from:"screen-2",last:null};
+let T = {s1:new Set(),s4:new Set(),s1bg:"default",s4bg:"default",edit:null,cross:true,from:"screen-2",last:null};
 let stream=null,timer=null,mode="";
 
 const allSens = () => [...BASE_SENS, ...S.customSens.map(c=>({id:c.id,label:c.label,custom:true}))];
@@ -355,6 +418,8 @@ const sensLabel = a => {
   const labels=a.map(i=>(list.find(s=>s.id===i)||{}).label).filter(Boolean);
   return labels.length?labels.join(", "):"Genel kontrol";
 };
+
+
 
 function addCustomSensitivity(raw, targetSet, gridId){
   const clean=raw.trim().replace(/\s+/g," ");
@@ -428,13 +493,14 @@ $("s1newSens").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("s1addSens
 
 $("s1go").onclick=()=>{
   const m=S.members[0];
-  m.name=$("s1n").value.trim()||"Ben"; m.ageGroup=$("s1a").value; m.sens=[...T.s1];
+  m.name=$("s1n").value.trim()||"Ben"; m.ageGroup=$("s1a").value; m.sens=[...T.s1]; 
   S.active=m.id; S.done=true; save(); topbar(); show("screen-2");
 };
 function topbar(){
   const a=active();
   $("s2n").textContent=a.name;
   $("s2s").textContent=sensLabel(a.sens);
+  applyTheme(a.bg);
 }
 
 function syncCropPref(){
@@ -482,11 +548,11 @@ function openS4(id){
   if(id){
     const m=S.members.find(x=>x.id===id);
     $("s4p").textContent="👤 Profili Düzenle"; $("s4h").textContent=m.name+" — Profil Ayarları";
-    $("s4n").value=m.name; $("s4a").value=m.ageGroup; T.s4=new Set(m.sens); T.cross=m.cross;
+    $("s4n").value=m.name; $("s4a").value=m.ageGroup; T.s4=new Set(m.sens); T.cross=m.cross; 
     dw.classList.toggle("hidden",id===S.members[0].id);
   }else{
     $("s4p").textContent="👤 Aile Üyesi Ekle"; $("s4h").textContent="Yeni Profil";
-    $("s4n").value=""; $("s4a").value="Yetişkin"; T.s4=new Set(); T.cross=true; dw.classList.add("hidden");
+    $("s4n").value=""; $("s4a").value="Yetişkin"; T.s4=new Set(); T.cross=true;  dw.classList.add("hidden");
   }
   chips("s4c",T.s4); crossBtn(); show("screen-4");
 }
@@ -495,7 +561,7 @@ $("s4x").onclick=()=>{T.cross=!T.cross;crossBtn();};
 function back(){ if(T.from==="screen-3"&&T.last) result(T.last.title,T.last.ing,T.last.code,T.last.extra); else show("screen-2"); }
 $("s4cancel").onclick=back;
 $("s4save").onclick=()=>{
-  const name=$("s4n").value.trim()||"Aile Üyesi", age=$("s4a").value, sens=[...T.s4];
+  const name=$("s4n").value.trim()||"Aile Üyesi", age=$("s4a").value, sens=[...T.s4], bg=T.s4bg;
   if(T.edit){
     const m=S.members.find(x=>x.id===T.edit); Object.assign(m,{name,ageGroup:age,sens,cross:T.cross});
   }else{
@@ -532,7 +598,6 @@ function stopCam(){
   $("guide").classList.add("hidden"); $("camPh").classList.remove("hidden");
   $("bBar").textContent="📷 Barkod Okut";
 }
-function showBarFb(){ $("barFb").classList.remove("hidden"); }
 function camErr(e){
   const n=(e&&e.name)||"";
   if(n==="NotAllowedError"||n==="SecurityError"||/denied/i.test(e&&e.message||"")){
@@ -554,7 +619,7 @@ async function openCam(){
 }
 $("bBar").onclick=async()=>{
   if(mode==="bar"){stopCam();status("");return;}
-  $("barFb").classList.add("hidden");
+  
   stopCam(); status("Kamera açılıyor...","working");
   try{
     await openCam(); mode="bar";
@@ -563,11 +628,11 @@ $("bBar").onclick=async()=>{
     const v=$("vid"),c=$("cv"),ctx=c.getContext("2d");
     const nat=("BarcodeDetector" in window)?new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]}):null;
     const fb=(!nat&&window.Html5Qrcode)?new Html5Qrcode("hq"):null;
-    if(!nat&&!fb){stopCam();showBarFb();return status("Barkod okuyucu yüklenemedi. Fotoğraf çekmeyi veya elle girmeyi dene.","error");}
+    if(!nat&&!fb){stopCam();return status("Barkod okuyucu yüklenemedi. Fotoğraf çekmeyi veya elle girmeyi dene.","error");}
     let busy=false; const t0=Date.now();
     timer=setInterval(async()=>{
       if(mode!=="bar"||busy||v.readyState<2) return; busy=true;
-      if(Date.now()-t0>8000&&$("barFb").classList.contains("hidden")){showBarFb();status("Barkod odaklanamadıysa biraz geri çek veya aşağıdan fotoğrafını çek.","working");}
+      if(Date.now()-t0>8000&&false){status("Barkod odaklanamadıysa biraz geri çek veya aşağıdan fotoğrafını çek.","working");}
       try{
         let code=null;
         if(nat){const r=await nat.detect(v); if(r&&r[0]&&r[0].rawValue) code=r[0].rawValue;}
@@ -579,7 +644,7 @@ $("bBar").onclick=async()=>{
         if(code){stopCam();await onCode(code.trim());}
       }catch(_){}finally{busy=false;}
     },nat?350:700);
-  }catch(e){stopCam();showBarFb();status(camErr(e),"error");}
+  }catch(e){stopCam();status(camErr(e),"error");}
 };
 $("bIng").onclick=()=>{T.pending=null;stopCam();status("");$("photoIng").click();};
 function loadPhoto(e,cb,max=2400){
@@ -607,7 +672,7 @@ $("photoBar").onchange=e=>loadPhoto(e,async c=>{
   status("Fotoğrafta barkod aranıyor...","working");
   const code=await decodeBarcode(c);
   if(code) onCode(code.trim());
-  else{ showBarFb(); status("Fotoğraftan barkod okunamadı. Barkodu daha yakından ve parlamasız çek ya da numarayı aşağıdan elle yaz.","error");}
+  else{ status("Fotoğraftan barkod okunamadı. Barkodu daha yakından ve parlamasız çek ya da numarayı aşağıdan elle yaz.","error");}
 });
 
 function prepOcr(src){
@@ -786,7 +851,7 @@ function offIng(p){
   return null;
 }
 async function onCode(code,ocrCv){
-  T.pending=null; $("barFb").classList.add("hidden");
+  T.pending=null; 
   status(`Barkod (${code}) sorgulanıyor...`,"working");
   const known=LOCAL_DB[code]||getP(code);
   if(known){status("");return result(known.title,known.ingredients,code,null);}
@@ -896,7 +961,13 @@ function result(title,ing,code,extra){
 
   let ch=det.map(d=>`<div class="cr"><strong>${esc(d.title)}</strong> <span style="color:var(--mu);font-size:.76rem">(metinde: ${esc(d.hit)})</span><br>${esc(d.role)}</div>`).join("");
   const codes=[...new Set((fold(text).match(/\be\s?-?\d{3,4}[a-i]?\b/g)||[]).map(c=>c.replace(/[\s-]/g,"").toUpperCase()))];
-  if(codes.length) ch+=`<div class="cr"><strong>Bulunan E-kodları:</strong> ${esc(codes.join(", "))}<br><span style="color:var(--mu)">Detaylı bilgi için alttaki resmi katkı veritabanlarından kontrol edebilirsin.</span></div>`;
+  if(codes.length){
+    const eRows=codes.map(c=>{
+      const inf=describeECode(c);
+      return `<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--sf);border:1px solid var(--bd)"><strong>${esc(c)} — ${esc(inf.name)}</strong> <span style="color:var(--pr);font-size:.75rem;font-weight:700">(${esc(inf.cat)})</span><br><span style="font-size:.82rem">${esc(inf.desc)}</span></div>`;
+    }).join("");
+    ch+=`<div class="cr"><strong>Bulunan E-Kodları Ne Anlama Geliyor?</strong>${eRows}<div style="color:var(--mu);font-size:.76rem;margin-top:6px">Resmi mevzuat ve bilimsel değerlendirmeler için alttaki kaynaklara bakabilirsin.</div></div>`;
+  }
   cl.innerHTML=ch||`<div style="color:var(--mu)">Kayıtlı özel bileşen eşleşmesi bulunmadı. Tüm içerik için aşağıdaki metni inceleyebilirsin.</div>`;
   show("screen-3");
 }
@@ -961,7 +1032,7 @@ $("cropCancel").onclick=()=>{$("crop").classList.add("hidden");status("");};
 chips("s1c",T.s1);
 syncCropPref();
 if(S.done){
-  const m=S.members[0]; $("s1n").value=m.name; $("s1a").value=m.ageGroup; T.s1=new Set(m.sens);
+  const m=S.members[0]; $("s1n").value=m.name; $("s1a").value=m.ageGroup; T.s1=new Set(m.sens); 
   topbar(); history.replaceState({s:"screen-2"},""); show("screen-2",false);
 }else{
   history.replaceState({s:"screen-1"},""); show("screen-1",false);
