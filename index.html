@@ -242,7 +242,7 @@ summary{font-size:.85rem;font-weight:800;cursor:pointer;color:var(--tx)}
  <div class="card">
   <span id="s4p" class="pill">👤 Aile Üyesi Ekle</span>
   <h2 id="s4h">Yeni Profil</h2>
-  <p class="sub">Hassasiyet seçebilir, özel hassasiyet ekleyebilir ve profil arka plan rengini belirleyebilirsin.</p>
+  <p class="sub">Hassasiyet seçebilir veya listede yoksa kendi hassasiyetini ekleyebilirsin.</p>
   <div class="fg"><label class="fl" for="s4n">Profil Adı / Yakınlık</label><input type="text" id="s4n" placeholder="Örn. Eş, Çocuk, Anne" maxlength="30"></div>
   <div class="fg"><label class="fl" for="s4a">Yaş Grubu</label>
    <select id="s4a"><option>Yetişkin</option><option>Çocuk / Genç</option><option>65+</option></select></div>
@@ -378,7 +378,7 @@ const TRACE = /icerebilir|eser miktar|iz miktar|ayni tesis|ayni hatta|capraz|may
 const LOCAL_DB = {"8697728950148":{title:"Kaya Kardeşler Çıtır Galeta (Tam Buğdaylı)",ingredients:"Tam buğday unu, içme suyu, bitkisel yağ, ekmek mayası, tuz, antioksidan (askorbik asit), enzimler. Alerjen Uyarısı: Gluten."}};
 
 let S = {
-  members:[{id:"m_1",name:"Ben",ageGroup:"Yetişkin",sens:[],cross:true,bg:"default"}],
+  members:[{id:"m_1",name:"Ben",ageGroup:"Yetişkin",sens:[],cross:true}],
   customSens:[],
   active:"m_1",pro:false,done:false,autoCrop:true
 };
@@ -387,11 +387,11 @@ try{
   if(r&&Array.isArray(r.members)&&r.members.length){
     S=Object.assign(S,r);
     if(!Array.isArray(S.customSens)) S.customSens=[];
-    S.members.forEach(m=>{if(!m.bg) m.bg="default";});
+    S.members.forEach(m=>{delete m.bg; if(m.cross===undefined) m.cross=true; if(!Array.isArray(m.sens)) m.sens=[];});
   }
 }catch(e){}
 const save = () => {try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}};
-let T = {s1:new Set(),s4:new Set(),s1bg:"default",s4bg:"default",edit:null,cross:true,from:"screen-2",last:null};
+let T = {s1:new Set(),s4:new Set(),edit:null,cross:true,from:"screen-2",last:null};
 let stream=null,timer=null,mode="";
 
 const allSens = () => [...BASE_SENS, ...S.customSens.map(c=>({id:c.id,label:c.label,custom:true}))];
@@ -500,7 +500,6 @@ function topbar(){
   const a=active();
   $("s2n").textContent=a.name;
   $("s2s").textContent=sensLabel(a.sens);
-  applyTheme(a.bg);
 }
 
 function syncCropPref(){
@@ -543,7 +542,9 @@ $("s4addSens").onclick=()=>{
 $("s4newSens").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("s4addSens").click();}};
 
 function openS4(id){
-  T.from=IDS.find(s=>!$(s).classList.contains("hidden"))||"screen-2"; T.edit=id;
+  const cur=IDS.find(s=>!$(s).classList.contains("hidden"))||"screen-2";
+  if(cur!=="screen-5"&&cur!=="screen-4") T.from=cur;
+  T.edit=id;
   const dw=$("s4dw");
   if(id){
     const m=S.members.find(x=>x.id===id);
@@ -561,7 +562,7 @@ $("s4x").onclick=()=>{T.cross=!T.cross;crossBtn();};
 function back(){ if(T.from==="screen-3"&&T.last) result(T.last.title,T.last.ing,T.last.code,T.last.extra); else show("screen-2"); }
 $("s4cancel").onclick=back;
 $("s4save").onclick=()=>{
-  const name=$("s4n").value.trim()||"Aile Üyesi", age=$("s4a").value, sens=[...T.s4], bg=T.s4bg;
+  const name=$("s4n").value.trim()||"Aile Üyesi", age=$("s4a").value, sens=[...T.s4];
   if(T.edit){
     const m=S.members.find(x=>x.id===T.edit); Object.assign(m,{name,ageGroup:age,sens,cross:T.cross});
   }else{
@@ -578,7 +579,8 @@ $("s4del").onclick=()=>{
 };
 
 function openPro(){
-  T.from=IDS.find(s=>!$(s).classList.contains("hidden"))||"screen-2";
+  const cur=IDS.find(s=>!$(s).classList.contains("hidden"))||"screen-2";
+  if(cur!=="screen-5") T.from=cur;
   $("payNote").textContent=PAYMENT_ENABLED?"Pro aboneliğiyle 6 aile üyesine kadar profil ekleyebilirsin.":"Demo modu: ödeme sistemi henüz bağlı değil. Butona basınca Pro bu cihazda test amaçlı açılır.";
   $("buyPro").textContent=PAYMENT_ENABLED?"Pro'ya Geç":"Pro'yu Dene (Demo)";
   show("screen-5");
@@ -629,10 +631,9 @@ $("bBar").onclick=async()=>{
     const nat=("BarcodeDetector" in window)?new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]}):null;
     const fb=(!nat&&window.Html5Qrcode)?new Html5Qrcode("hq"):null;
     if(!nat&&!fb){stopCam();return status("Barkod okuyucu yüklenemedi. Fotoğraf çekmeyi veya elle girmeyi dene.","error");}
-    let busy=false; const t0=Date.now();
+    let busy=false;
     timer=setInterval(async()=>{
       if(mode!=="bar"||busy||v.readyState<2) return; busy=true;
-      if(Date.now()-t0>8000&&false){status("Barkod odaklanamadıysa biraz geri çek veya aşağıdan fotoğrafını çek.","working");}
       try{
         let code=null;
         if(nat){const r=await nat.detect(v); if(r&&r[0]&&r[0].rawValue) code=r[0].rawValue;}
@@ -735,7 +736,7 @@ const KNOWN_WORDS = new Set([
 ].map(fold));
 
 function isGarbledToken(token, wordConf){
-  const clean=token.replace(/^[^a-z0-9çğıöşü]+|[^a-z0-9çğıöşü]+$/gi,"");
+  const clean=token.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"");
   if(!clean) return true;
   if(/^e\s?-?\d{2,4}[a-i]?$/i.test(clean)) return false;
   if(/^\d+([.,]\d+)?%?$/.test(clean)) return false;
@@ -745,7 +746,7 @@ function isGarbledToken(token, wordConf){
 
   const letters=(f.match(/[a-z]/g)||[]).length;
   const vowels=(f.match(/[aeiou]/g)||[]).length;
-  const nonLetters=(clean.replace(/[a-z0-9çğıöşü-]/gi,"")).length;
+  const nonLetters=(clean.replace(/[\p{L}\p{N}-]/gu,"")).length;
 
   if(nonLetters>1 && nonLetters>=letters*0.5) return true;
   if(letters>=4 && vowels===0) return true;
@@ -799,12 +800,16 @@ async function runOcr(canvas){
     const w=await Tesseract.createWorker("tur+eng",1,{
       logger:m=>{if(m.status==="recognizing text") status("Yazı okunuyor %"+Math.round(m.progress*100),"working");}
     });
-    await w.setParameters({
-      tessedit_pageseg_mode:"6",
-      preserve_interword_spaces:"1"
-    });
-    const r=await w.recognize(prepOcr(canvas));
-    await w.terminate();
+    let r;
+    try{
+      await w.setParameters({
+        tessedit_pageseg_mode:"6",
+        preserve_interword_spaces:"1"
+      });
+      r=await w.recognize(prepOcr(canvas));
+    }finally{
+      try{await w.terminate();}catch(_){}
+    }
 
     const cleaned=cleanOcrOutput(r&&r.data);
     const words=(r&&r.data&&r.data.words)||[];
