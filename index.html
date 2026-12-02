@@ -7,111 +7,187 @@
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
-:root{--bg:#f3f5f4;--sf:#fff;--alt:#f8faf9;--tx:#141c1a;--mu:#52605d;--bd:#d7dfdc;--pr:#0f766e;--soft:#e6f4f1;--okb:#e7f6ec;--okt:#166534;--wb:#fef5e2;--wt:#92400e;--db:#fdecec;--dt:#991b1b;--ib:#eef4ff;--it:#1e40af;--r:16px;--rs:11px}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1514;--sf:#182120;--alt:#1d2927;--tx:#e8efed;--mu:#9fb0ac;--bd:#2c3b38;--pr:#2dd4bf;--soft:#12332f;--okb:#12301d;--okt:#86efac;--wb:#33270e;--wt:#fcd34d;--db:#3a1717;--dt:#fca5a5;--ib:#14233f;--it:#93c5fd}}
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);line-height:1.45}
-.screen{max-width:540px;margin:0 auto;padding:14px 14px calc(36px + env(safe-area-inset-bottom));padding-top:calc(14px + env(safe-area-inset-top));min-height:100dvh}
+:root{
+  --bg:#f2f5f4;--sf:#ffffff;--alt:#f6f9f8;--tx:#111917;--mu:#52615e;--bd:#dce4e1;
+  --pr:#0f766e;--pr2:#115e59;--soft:#e4f3f0;
+  --okb:#e6f6ec;--okt:#156232;--wb:#fef4df;--wt:#8f3f0e;--db:#fdeaea;--dt:#981b1b;--ib:#ecf3ff;--it:#1d3fa8;
+  --r:20px;--rs:13px;--sh:0 8px 24px rgba(17,25,23,.06)
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0d1312;--sf:#161f1e;--alt:#1c2725;--tx:#e8efed;--mu:#9ab0ab;--bd:#283734;
+  --pr:#2dd4bf;--pr2:#14b8a6;--soft:#12332f;
+  --okb:#112e1c;--okt:#86efac;--wb:#31250d;--wt:#fcd34d;--db:#381616;--dt:#fca5a5;--ib:#13213c;--it:#93c5fd;
+  --sh:0 8px 24px rgba(0,0,0,.28)
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);line-height:1.45;transition:background .2s ease}
+.screen{max-width:520px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom));padding-top:calc(14px + env(safe-area-inset-top));min-height:100dvh}
 .hidden{display:none!important}
-.card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:16px;margin-bottom:12px}
-.pill{display:inline-block;background:var(--soft);color:var(--pr);font-size:.75rem;font-weight:800;padding:4px 10px;border-radius:999px;margin-bottom:8px}
-h1,h2{margin:0 0 6px;font-size:1.12rem}
-.sub{margin:0 0 12px;font-size:.85rem;color:var(--mu)}
-.fg{margin-bottom:12px}
-label.fl{display:block;font-size:.82rem;font-weight:700;margin-bottom:5px}
-input[type=text],input[type=tel],textarea,select{width:100%;border:1px solid var(--bd);border-radius:var(--rs);padding:10px 12px;font-size:16px;font-family:inherit;background:var(--sf);color:var(--tx)}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:var(--sh)}
+.pill{display:inline-flex;align-items:center;gap:5px;background:var(--soft);color:var(--pr);font-size:.74rem;font-weight:800;padding:5px 11px;border-radius:999px;margin-bottom:10px;letter-spacing:.2px}
+h1,h2{margin:0 0 6px;font-size:1.18rem;letter-spacing:-.2px}
+.sub{margin:0 0 14px;font-size:.86rem;color:var(--mu)}
+.fg{margin-bottom:14px}
+label.fl{display:block;font-size:.82rem;font-weight:700;margin-bottom:6px;color:var(--tx)}
+input[type=text],input[type=tel],textarea,select{
+  width:100%;border:1.5px solid var(--bd);border-radius:var(--rs);padding:11px 13px;font-size:16px;
+  font-family:inherit;background:var(--alt);color:var(--tx);transition:border-color .15s,background .15s
+}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--pr);background:var(--sf)}
 .chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
-.chip{border:1px solid var(--bd);background:var(--alt);color:var(--tx);padding:10px;border-radius:var(--rs);font-size:.85rem;font-weight:600;cursor:pointer}
-.chip[aria-pressed=true]{background:var(--pr);border-color:var(--pr);color:#fff}
+.chip{
+  border:1.5px solid var(--bd);background:var(--alt);color:var(--tx);padding:10px 11px;border-radius:var(--rs);
+  font-size:.84rem;font-weight:650;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:6px;transition:all .15s
+}
+.chip[aria-pressed=true]{background:var(--pr);border-color:var(--pr);color:#fff;box-shadow:0 4px 12px rgba(15,118,110,.22)}
+.chip .delx{
+  font-size:.75rem;opacity:.8;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.12)
+}
+.custom-add{display:flex;gap:8px;margin-top:10px}
+.custom-add input{flex:1;font-size:.9rem;padding:9px 12px}
+.custom-add button{padding:9px 13px;white-space:nowrap}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.swatch{
+  width:38px;height:38px;border-radius:50%;border:2.5px solid var(--bd);cursor:pointer;position:relative;
+  transition:transform .15s,box-shadow .15s;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:800
+}
+.swatch[aria-pressed=true]{border-color:var(--pr);transform:scale(1.1);box-shadow:0 0 0 3px var(--soft)}
 button{font-family:inherit}
-.bp,.bo,.bs,.bd2{border-radius:var(--rs);font-size:.92rem;font-weight:700;cursor:pointer;padding:12px 14px}
-.bp{background:var(--pr);color:#fff;border:none;width:100%}
+.bp,.bo,.bs,.bd2{border-radius:var(--rs);font-size:.93rem;font-weight:750;cursor:pointer;padding:13px 15px;transition:transform .1s,opacity .15s}
+.bp:active,.bo:active,.bs:active{transform:scale(.99)}
+.bp{background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff;border:none;width:100%;box-shadow:0 6px 16px rgba(15,118,110,.2)}
 .bo{background:var(--soft);color:var(--pr);border:1.5px solid var(--pr);width:100%}
-.bs{background:var(--alt);color:var(--tx);border:1px solid var(--bd);font-size:.84rem;padding:10px 12px}
+.bs{background:var(--alt);color:var(--tx);border:1.5px solid var(--bd);font-size:.84rem;padding:10px 12px}
 .bd2{background:var(--db);color:var(--dt);border:1px solid var(--dt);font-size:.82rem;padding:9px 12px}
 .row{display:flex;gap:8px;align-items:center}
-.tip{background:var(--alt);border:1px solid var(--bd);border-radius:var(--rs);padding:10px 12px;font-size:.82rem;color:var(--mu);margin-top:12px}
-.top{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:20}
-.pbtn{background:var(--soft);border:1.5px solid var(--pr);color:var(--pr);border-radius:var(--rs);padding:8px 12px;font-size:.88rem;font-weight:800;cursor:pointer;flex-shrink:0}
+.tip{background:var(--alt);border:1px solid var(--bd);border-radius:var(--rs);padding:11px 13px;font-size:.82rem;color:var(--mu);margin-top:12px}
+.top{
+  background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:10px 12px;margin-bottom:12px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:20;box-shadow:var(--sh)
+}
+.pbtn{
+  background:var(--soft);border:1.5px solid var(--pr);color:var(--pr);border-radius:var(--rs);
+  padding:8px 12px;font-size:.86rem;font-weight:800;cursor:pointer;flex-shrink:0;display:flex;align-items:center;gap:6px
+}
+.pdot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.2);display:inline-block}
 .act{font-size:.82rem;color:var(--mu);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .act strong{color:var(--tx)}
-.bk{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40}
-.drawer{position:fixed;top:0;left:0;bottom:0;width:min(86vw,330px);background:var(--sf);border-right:1px solid var(--bd);z-index:50;padding:16px 14px;overflow-y:auto}
-.dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--bd);font-weight:800;color:var(--pr)}
-.mem{border:1px solid var(--bd);background:var(--alt);border-radius:var(--rs);padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bk{position:fixed;inset:0;background:rgba(0,0,0,.48);backdrop-filter:blur(2px);z-index:40}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(86vw,340px);background:var(--sf);border-right:1px solid var(--bd);z-index:50;padding:18px 14px;overflow-y:auto;box-shadow:var(--sh)}
+.dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--bd);font-weight:800;color:var(--pr)}
+.mem{border:1.5px solid var(--bd);background:var(--alt);border-radius:var(--rs);padding:11px 12px;margin-bottom:9px;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:all .15s}
 .mem.on{background:var(--soft);border-color:var(--pr)}
 .mem .i{flex:1;cursor:pointer;font-size:.8rem;color:var(--mu)}
-.mem .i strong{display:block;font-size:.92rem;color:var(--tx)}
-.cam{background:#141c1a;border:2px solid var(--pr);border-radius:14px;overflow:hidden;position:relative;min-height:220px;display:flex;align-items:center;justify-content:center;margin:10px 0 12px;color:#d1fae5;text-align:center}
-video{width:100%;max-height:320px;object-fit:cover;display:block}
+.mem .i strong{display:flex;align-items:center;gap:6px;font-size:.93rem;color:var(--tx);margin-bottom:2px}
+.cam{
+  background:radial-gradient(circle at center,#1d2b28 0%,#101716 100%);
+  border:2px solid var(--pr);border-radius:16px;overflow:hidden;position:relative;min-height:195px;
+  display:flex;align-items:center;justify-content:center;margin:10px 0 14px;color:#d1fae5;text-align:center
+}
+video{width:100%;max-height:300px;object-fit:cover;display:block}
 .guide{position:absolute;inset:18px;border:2px dashed rgba(110,231,183,.85);border-radius:12px;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}
-.guide span{background:rgba(20,28,26,.78);color:#ecfdf5;font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:999px}
-.st{background:var(--alt);border:1px solid var(--bd);border-radius:var(--rs);padding:9px 12px;font-size:.85rem;margin-top:10px}
-.st.error{background:var(--db);color:var(--dt)}.st.working{background:var(--ib);color:var(--it)}
-.badge{display:inline-block;padding:6px 12px;border-radius:999px;font-size:.84rem;font-weight:800;margin:6px 0 10px}
+.guide span{background:rgba(20,28,26,.82);color:#ecfdf5;font-size:.78rem;font-weight:700;padding:4px 11px;border-radius:999px}
+.st{background:var(--alt);border:1px solid var(--bd);border-radius:var(--rs);padding:10px 12px;font-size:.85rem;margin-top:10px;font-weight:650}
+.st.error{background:var(--db);color:var(--dt);border-color:var(--dt)}.st.working{background:var(--ib);color:var(--it);border-color:var(--it)}
+.badge{display:inline-block;padding:7px 13px;border-radius:999px;font-size:.84rem;font-weight:800;margin:8px 0 10px}
 .badge.ok{background:var(--okb);color:var(--okt)}.badge.warn{background:var(--wb);color:var(--wt)}.badge.danger{background:var(--db);color:var(--dt)}.badge.info{background:var(--ib);color:var(--it)}
-.al{border:1px solid var(--dt);background:var(--db);border-radius:var(--rs);padding:12px;margin-bottom:12px}
+.sumbox{border-radius:var(--rs);padding:13px;margin-bottom:12px;font-size:.88rem;border:1.5px solid var(--bd);background:var(--alt)}
+.sumbox.ok{background:var(--okb);border-color:var(--okt);color:var(--okt)}
+.sumbox.warn{background:var(--wb);border-color:var(--wt);color:var(--wt)}
+.sumbox.danger{background:var(--db);border-color:var(--dt);color:var(--dt)}
+.sumbox.info{background:var(--ib);border-color:var(--it);color:var(--it)}
+.al{border:1.5px solid var(--dt);background:var(--db);border-radius:var(--rs);padding:12px;margin-bottom:12px}
 .al.warn{border-color:var(--wt);background:var(--wb)}
 .alt{font-size:.9rem;font-weight:800;color:var(--dt);margin-bottom:6px}.al.warn .alt{color:var(--wt)}
-.ln{font-size:.86rem;margin:4px 0}
-.ip{border:1px solid var(--bd);background:var(--alt);border-radius:var(--rs);padding:11px 12px;margin-bottom:10px;font-size:.86rem}
-.cr{padding:6px 0;border-top:1px solid var(--bd)}.cr:first-child{border-top:none;padding-top:0}
-details{border:1px solid var(--bd);background:var(--alt);border-radius:var(--rs);padding:10px 12px;margin-top:10px}
-summary{font-size:.86rem;font-weight:800;cursor:pointer}
-.sl{display:flex;justify-content:space-between;background:var(--sf);border:1px solid var(--bd);border-radius:9px;padding:9px 10px;margin-top:7px;text-decoration:none;color:var(--pr);font-size:.82rem;font-weight:700}
+.ln{font-size:.86rem;margin:5px 0}
+.ip{border:1px solid var(--bd);background:var(--alt);border-radius:var(--rs);padding:12px;margin-bottom:10px;font-size:.86rem}
+.cr{padding:8px 0;border-top:1px solid var(--bd)}.cr:first-child{border-top:none;padding-top:0}
+details{border:1px solid var(--bd);background:var(--alt);border-radius:var(--rs);padding:11px 13px;margin-top:12px}
+summary{font-size:.85rem;font-weight:800;cursor:pointer;color:var(--tx)}
+.sl{display:flex;justify-content:space-between;background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;margin-top:7px;text-decoration:none;color:var(--pr);font-size:.82rem;font-weight:700}
 .sl span{color:var(--mu);font-weight:500;font-size:.75rem}
-.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--bd);background:var(--alt);border-radius:var(--rs);padding:10px 12px;margin:12px 0;font-size:.84rem}
-.sw{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:999px;padding:6px 14px;font-size:.8rem;font-weight:800;cursor:pointer}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--bd);background:var(--alt);border-radius:var(--rs);padding:11px 12px;margin:12px 0;font-size:.84rem}
+.sw{border:1.5px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:999px;padding:6px 14px;font-size:.8rem;font-weight:800;cursor:pointer}
 .sw[aria-pressed=true]{background:var(--soft);border-color:var(--pr);color:var(--pr)}
-.pro{background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;border-radius:var(--r);padding:16px;margin-bottom:12px}
+.pro{background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;border-radius:var(--r);padding:18px;margin-bottom:12px;box-shadow:var(--sh)}
 .pro li{margin:6px 0;font-size:.9rem}
 .tag{background:#f59e0b;color:#1c1400;font-size:.68rem;font-weight:900;padding:2px 7px;border-radius:999px;margin-left:6px}
+.actgrid{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:10px}
 </style>
 </head>
 <body>
 
 <section id="screen-1" class="screen hidden">
  <div class="card">
-  <span class="pill">Profil Kurulumu</span>
-  <h1>Profil Bilgilerini Gir</h1>
-  <p class="sub">Hassasiyet seçebilir ya da seçmeden ilerleyip sonra profilden düzenleyebilirsin.</p>
-  <div class="fg"><label class="fl" for="s1n">Ad / Profil Etiketi</label><input type="text" id="s1n" value="Ben" maxlength="30"></div>
+  <span class="pill">✨ Hızlı Başlangıç</span>
+  <h1>Kimin İçin Kontrol Ediyoruz?</h1>
+  <p class="sub">Dikkat ettiğin bileşenleri seçebilir, listede yoksa kendi hassasiyetini ekleyebilirsin.</p>
+  <div class="fg"><label class="fl" for="s1n">Profil Adı</label><input type="text" id="s1n" value="Ben" maxlength="30"></div>
   <div class="fg"><label class="fl" for="s1a">Yaş Grubu</label>
    <select id="s1a"><option>Yetişkin</option><option>Çocuk / Genç</option><option>65+</option></select></div>
-  <div class="fg"><label class="fl">Hassasiyetler (isteğe bağlı)</label><div id="s1c" class="chips"></div></div>
-  <button type="button" id="s1go" class="bp">İlerle</button>
-  <div class="tip">Profilin yalnızca bu cihazda saklanır. Hassasiyet seçmesen de bileşen ve alerjen bilgileri gösterilir.</div>
+  <div class="fg">
+   <label class="fl">Hassasiyetler (isteğe bağlı)</label>
+   <div id="s1c" class="chips"></div>
+   <div class="custom-add">
+    <input type="text" id="s1newSens" placeholder="Yeni hassasiyet ekle (ör. Palm yağı, Jelatin)" maxlength="32">
+    <button type="button" id="s1addSens" class="bs">+ Ekle</button>
+   </div>
+  </div>
+  <button type="button" id="s1go" class="bp">İlerle ve Okutmaya Başla</button>
+  <div class="tip">Bilgilerin yalnızca kendi telefonunda saklanır, hiçbir yere gönderilmez.</div>
  </div>
 </section>
 
 <section id="screen-2" class="screen hidden">
  <div class="top">
   <button type="button" id="openDr" class="pbtn">☰ Profil</button>
-  <div class="act">Aktif: <strong id="s2n">Ben</strong> • <span id="s2s"></span></div>
+  <div class="act">Kontrol: <strong id="s2n">Ben</strong> • <span id="s2s"></span></div>
  </div>
  <div class="card">
-  <span class="pill">Okuma</span>
-  <h2>Barkod veya İçindekiler Oku</h2>
-  <p class="sub">Barkod otomatik okunur; içindekiler için görüntüyü alıp kontrol et.</p>
+  <span class="pill">🔍 Ürün Kontrolü</span>
+  <h2>Barkodu veya Etiketi Okut</h2>
+  <p class="sub">Ürünün barkodunu kameraya tut ya da paket arkasındaki "İçindekiler" yazısının fotoğrafını çek.</p>
+
   <div class="cam">
-   <div id="camPh" style="padding:22px 16px"><div style="font-weight:800">Kamera Hazır</div><div style="font-size:.8rem;color:#a7f3d0;margin-top:6px">Aşağıdan bir seçenek seç</div></div>
+   <div id="camPh" style="padding:22px 16px">
+    <div style="font-size:1.5rem;margin-bottom:4px">📸</div>
+    <div style="font-weight:800;font-size:1rem">Hızlı Tarama Hazır</div>
+    <div style="font-size:.82rem;color:#a7f3d0;margin-top:5px">Aşağıdan barkod veya içindekiler seçeneğine dokun</div>
+   </div>
    <video id="vid" class="hidden" playsinline muted autoplay></video>
-   <div id="guide" class="guide hidden"><span id="guideTag">Çerçeveye hizala</span></div>
+   <div id="guide" class="guide hidden"><span id="guideTag">Barkodu çerçeveye ortala</span></div>
   </div>
-  <div class="fg"><button type="button" id="bBar" class="bp">Barkod Oku</button></div>
-  <div class="fg"><button type="button" id="bIng" class="bo">📷 İçindekileri Oku</button>
+
+  <div class="actgrid">
+   <button type="button" id="bBar" class="bp">📷 Barkod Okut</button>
+   <button type="button" id="bIng" class="bo">📝 İçindekiler Fotoğrafı Çek</button>
    <input type="file" id="photoIng" accept="image/*" capture="environment" hidden>
-   <p class="sub" style="margin:6px 0 0">Telefonun kamerası açılır; fotoğrafı çekip onaylayınca metin temizlenip analiz edilir.</p></div>
-  <div class="tg" style="margin:8px 0 12px">
-   <div><strong>Kırparak oku</strong><div style="color:var(--mu);font-size:.78rem">Sadece içindekiler alanını seçerek hatalı kelimeleri azalt</div></div>
-   <button type="button" id="ocrCropPref" class="sw" aria-pressed="true">Açık</button>
   </div>
-  <div class="fg"><label class="fl" for="manual">Barkodu elle gir</label>
-   <div class="row"><input type="tel" id="manual" inputmode="numeric" placeholder="Örn. 8690504..." maxlength="14"><button type="button" id="bMan" class="bs">Ara</button></div></div>
-  <div id="barFb" class="fg hidden" style="margin-bottom:0">
-   <label class="bo" style="display:block;text-align:center">📷 Barkodu Fotoğrafla<input type="file" id="photoBar" accept="image/*" capture="environment" hidden></label>
-   <p class="sub" style="margin:6px 0 0">Barkod canlı okunamadı. Fotoğrafını çekersen ürün otomatik bulunur.</p></div>
+
   <div id="strip" class="st hidden" role="status"></div>
+
+  <div id="barFb" class="fg hidden" style="margin-top:10px;margin-bottom:0">
+   <label class="bo" style="display:block;text-align:center">📸 Barkodu Fotoğrafla (Alternatif)<input type="file" id="photoBar" accept="image/*" capture="environment" hidden></label>
+   <p class="sub" style="margin:6px 0 0">Canlı kamera odaklanamadıysa barkodun net bir fotoğrafını çekebilirsin.</p>
+  </div>
+
+  <details>
+   <summary>Elle Barkod Gir &amp; Okuma Ayarları</summary>
+   <div class="fg" style="margin-top:10px">
+    <label class="fl" for="manual">Barkod Numarası (8–14 hane)</label>
+    <div class="row">
+     <input type="tel" id="manual" inputmode="numeric" placeholder="Örn. 8690504..." maxlength="14">
+     <button type="button" id="bMan" class="bs">Ara</button>
+    </div>
+   </div>
+   <div class="tg" style="margin-bottom:0">
+    <div>
+     <strong>Kırparak oku (önerilen)</strong>
+     <div style="color:var(--mu);font-size:.78rem">Fotoğrafta sadece içindekiler kısmını seçerek daha doğru sonuç al</div>
+    </div>
+    <button type="button" id="ocrCropPref" class="sw" aria-pressed="true">Açık</button>
+   </div>
+  </details>
  </div>
 </section>
 
@@ -125,41 +201,58 @@ summary{font-size:.86rem;font-weight:800;cursor:pointer}
 
 <section id="screen-3" class="screen hidden">
  <div class="top">
-  <button type="button" id="s3back" class="bs">← Yeni Okuma</button>
+  <button type="button" id="s3back" class="bs">← Yeni Ürün Okut</button>
   <button type="button" id="s3pr" class="pbtn">☰ Profil</button>
  </div>
  <div class="card">
-  <span class="pill">Sonuç</span>
+  <span class="pill">📋 Kontrol Sonucu</span>
   <h2 id="s3t">Ürün Analizi</h2>
   <div id="s3m" style="font-size:.8rem;color:var(--mu)"></div>
   <div id="s3b" class="badge info"></div>
+  <div id="s3sum" class="sumbox info"></div>
   <div id="s3a"></div>
-  <div class="ip"><strong>İçindekiler (düzenlenebilir)</strong>
-   <textarea id="s3i" rows="5" style="margin-top:6px"></textarea>
-   <button type="button" id="s3re" class="bs" style="margin-top:8px">Düzelt ve Yeniden Analiz Et</button>
-   <p id="s3al" style="margin:8px 0 0;font-weight:800;color:var(--dt)"></p></div>
-  <div id="s3cw" class="ip"><strong>Bileşen & Katkı Açıklamaları</strong><div id="s3c" style="margin-top:6px"></div></div>
+
+  <div id="s3cw" class="ip">
+   <strong>Öne Çıkan Bileşenler &amp; Katkılar</strong>
+   <div id="s3c" style="margin-top:6px"></div>
+  </div>
+
+  <div class="ip">
+   <strong>Okunan İçindekiler Metni</strong>
+   <div style="font-size:.78rem;color:var(--mu);margin-top:2px">Hatalı veya eksik okunan bir kelime varsa aşağıdan düzeltip tekrar kontrol edebilirsin.</div>
+   <textarea id="s3i" rows="4" style="margin-top:6px"></textarea>
+   <button type="button" id="s3re" class="bs" style="margin-top:8px">Metni Güncelle ve Tekrar Kontrol Et</button>
+   <p id="s3al" style="margin:8px 0 0;font-weight:800;color:var(--dt)"></p>
+  </div>
+
   <details>
-   <summary>Daha Fazla Bilgi İçin Resmi Kaynaklar</summary>
+   <summary>Bilgi Kaynakları ve Önemli Hatırlatma</summary>
+   <a class="sl" href="https://www.tarimorman.gov.tr/" target="_blank" rel="noopener noreferrer">T.C. Tarım ve Orman Bakanlığı <span>↗</span></a>
    <a class="sl" href="https://www.efsa.europa.eu/" target="_blank" rel="noopener noreferrer">EFSA — Avrupa Gıda Güvenliği Otoritesi <span>↗</span></a>
    <a class="sl" href="https://apps.who.int/food-additives-contaminants-jecfa-database/" target="_blank" rel="noopener noreferrer">WHO / FAO JECFA Katkı Veritabanı <span>↗</span></a>
-   <a class="sl" href="https://www.tarimorman.gov.tr/" target="_blank" rel="noopener noreferrer">T.C. Tarım ve Orman Bakanlığı <span>↗</span></a>
    <a class="sl" href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts <span>↗</span></a>
-   <p style="font-size:.76rem;color:var(--mu);margin:8px 0 0">Bu uygulama bilgilendirme amaçlıdır; kayıtlı bileşen listesi sınırlıdır ve her alerjeni kapsamaz. Alerji veya çölyak gibi durumlarda paket etiketini mutlaka kendin kontrol et. Tıbbi tavsiye yerine geçmez.</p>
+   <p style="font-size:.76rem;color:var(--mu);margin:8px 0 0">Bu uygulama alışverişte hızlı bilgi edinmene yardımcı olur; tıbbi tavsiye yerine geçmez. Kayıtlı kelime listesi sınırlıdır ve kamera okumasında harf hataları olabilir. Ciddi alerji, çölyak veya kronik rahatsızlıklarda paket üzerindeki etiketi mutlaka kendin kontrol et.</p>
   </details>
  </div>
 </section>
 
 <section id="screen-4" class="screen hidden">
  <div class="card">
-  <span id="s4p" class="pill">Aile Üyesi Ekle</span>
+  <span id="s4p" class="pill">👤 Aile Üyesi Ekle</span>
   <h2 id="s4h">Yeni Profil</h2>
-  <p class="sub">Hassasiyet seçmeden de kaydedebilir, sonra düzenleyebilirsin.</p>
+  <p class="sub">Hassasiyet seçebilir ve profiline özel hassasiyet ekleyebilirsin.</p>
   <div class="fg"><label class="fl" for="s4n">Profil Adı / Yakınlık</label><input type="text" id="s4n" placeholder="Örn. Eş, Çocuk, Anne" maxlength="30"></div>
   <div class="fg"><label class="fl" for="s4a">Yaş Grubu</label>
    <select id="s4a"><option>Yetişkin</option><option>Çocuk / Genç</option><option>65+</option></select></div>
-  <div class="fg"><label class="fl">Hassasiyetler</label><div id="s4c" class="chips"></div></div>
-  <div class="tg"><div><strong>Diğer profil aktifken uyar</strong><div style="color:var(--mu);font-size:.78rem">Eşleşme varsa bu üye için de uyarı ver</div></div>
+  <div class="fg">
+   <label class="fl">Hassasiyetler</label>
+   <div id="s4c" class="chips"></div>
+   <div class="custom-add">
+    <input type="text" id="s4newSens" placeholder="Yeni hassasiyet ekle (ör. Palm yağı, Jelatin)" maxlength="32">
+    <button type="button" id="s4addSens" class="bs">+ Ekle</button>
+   </div>
+  </div>
+  <div class="tg"><div><strong>Diğer profil aktifken de uyar</strong><div style="color:var(--mu);font-size:.78rem">Sen ürün okuturken bu aile üyesine uymayan bir bileşen varsa haber ver</div></div>
    <button type="button" id="s4x" class="sw" aria-pressed="true">Açık</button></div>
   <div class="row"><button type="button" id="s4cancel" class="bs" style="flex:1">Vazgeç</button><button type="button" id="s4save" class="bp" style="flex:2">Kaydet</button></div>
   <div id="s4dw" class="hidden" style="margin-top:10px;text-align:right"><button type="button" id="s4del" class="bd2">Bu Profili Sil</button></div>
@@ -169,8 +262,8 @@ summary{font-size:.86rem;font-weight:800;cursor:pointer}
 <section id="screen-5" class="screen hidden">
  <div class="pro">
   <h1 style="color:#fff">İçerikAnaliz Pro</h1>
-  <p style="margin:0 0 8px;font-size:.9rem;opacity:.9">Ücretsiz sürümde ana profilin ve 1 ek profil bulunur. Daha fazla aile üyesi için Pro gerekir.</p>
-  <ul style="padding-left:18px;margin:0"><li>Birden fazla aile üyesi profili</li><li>Tüm profiller için eşzamanlı çapraz uyarı</li><li>Gelecekteki yeni özelliklere erişim</li></ul>
+  <p style="margin:0 0 8px;font-size:.9rem;opacity:.92">Ücretsiz sürümde kendi profilin ve 1 aile üyesi bulunur. Tüm aile bireylerini eklemek için Pro'ya geçebilirsin.</p>
+  <ul style="padding-left:18px;margin:0"><li>6 aile üyesine kadar ayrı profil</li><li>Tek okumada tüm aile için otomatik çapraz uyarı</li><li>Yeni eklenecek gelişmiş filtrelere erişim</li></ul>
  </div>
  <div class="card">
   <p id="payNote" class="sub"></p>
@@ -182,7 +275,7 @@ summary{font-size:.86rem;font-weight:800;cursor:pointer}
 <div id="crop" class="hidden" style="position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column">
  <div id="cropHint" style="color:#fff;padding:12px 14px;font-size:.9rem">İçindekiler yazısının üzerine parmağınla dikdörtgen çiz</div>
  <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center"><canvas id="cropCv" style="touch-action:none"></canvas></div>
- <div class="row" style="padding:10px 10px calc(10px + env(safe-area-inset-bottom))"><button type="button" id="cropCancel" class="bs">İptal</button><button type="button" id="cropAll" class="bs">Tümü</button><button type="button" id="cropGo" class="bp" style="flex:1">Seçimi Oku</button></div>
+ <div class="row" style="padding:10px 10px calc(10px + env(safe-area-inset-bottom))"><button type="button" id="cropCancel" class="bs">İptal</button><button type="button" id="cropAll" class="bs">Tamamını Oku</button><button type="button" id="cropGo" class="bp" style="flex:1">Seçili Alanı Oku</button></div>
 </div>
 <canvas id="cv" class="hidden"></canvas>
 <div id="hq" class="hidden"></div>
@@ -193,7 +286,7 @@ const FREE_EXTRA = 1;
 const PRO_EXTRA = 6;
 const PAYMENT_ENABLED = false;
 
-const SENS = [
+const BASE_SENS = [
  {id:"tansiyon",label:"Tansiyon / Tuz"},{id:"gluten",label:"Gluten / Çölyak"},
  {id:"seker",label:"Şeker / Diyabet"},{id:"laktoz",label:"Laktoz / Süt"},
  {id:"alerjen",label:"Kuruyemiş"},{id:"diger",label:"Yumurta, Soya, Susam vb."},
@@ -207,31 +300,89 @@ const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const $ = id => document.getElementById(id);
 
 const NOMILK = ["hindistan cevizi sutu","badem sutu","soya sutu","yulaf sutu","pirinc sutu","sutsuz","laktozsuz","laktoz icermez","milka"];
-const K = [
- {id:"e300",title:"Askorbik asit (E300 / C vitamini)",role:"Antioksidan — tazeliği ve rengi korumaya yardımcı olur.",sev:"ok",p:["ekod"],msg:"",t:["e300","askorbik asit","ascorbic acid"],x:[]},
- {id:"e250",title:"Nitrit bileşikleri (E250)",role:"Koruyucu ve renk sabitleyici — işlenmiş etlerde kullanılır.",sev:"warn",p:["tansiyon","ekod"],msg:"Nitrit bileşiği içerir; sodyum/tansiyon hassasiyetiyle birlikte değerlendirilmeli.",t:["e250","e-250","sodyum nitrit","potasyum nitrit"],x:[]},
- {id:"tuz",title:"Tuz / Sodyum",role:"Tat verici ve koruyucu — sodyum kaynağı.",sev:"warn",p:["tansiyon"],msg:"Tuz / sodyum içerir; tansiyon veya tuz kısıtlaması için dikkat.",t:["tuz","sodyum","e621","monosodyum glutamat"],x:["tuzsuz","tuz ilavesiz","tuz icermez"]},
- {id:"gluten",title:"Gluten içeren tahıl",role:"Buğday, arpa, çavdar vb. — doğal olarak gluten içerir.",sev:"danger",p:["gluten"],msg:"Gluten içeren bileşen var; gluten/çölyak hassasiyeti için uygun değil.",t:["bugday","gluten","arpa","cavdar","yulaf","irmik","bulgur","makarna","malt","wheat"],x:["glutensiz","gluten icermez","gluten free","gluten-free","maltodekstrin","glikoz surubu"]},
- {id:"seker",title:"Şeker / Şurup",role:"Tatlandırıcı / karbonhidrat kaynağı.",sev:"warn",p:["seker"],msg:"İlave şeker / şurup içerir; şeker veya diyabet hassasiyeti için dikkat.",t:["seker","glikoz","fruktoz","invert","misir surubu","dekstroz","pekmez","sugar"],x:["sekersiz","seker ilavesiz","seker ilave edilmemistir","sugar free"]},
- {id:"laktoz",title:"Süt / Laktoz bileşeni",role:"Süt türevi — laktoz içerebilir, yaygın alerjendir.",sev:"warn",p:["laktoz"],msg:"Süt / laktoz bileşeni içerir; laktoz hassasiyeti için dikkat.",t:["sut","peynir alti suyu","laktoz","kazein","tereyag","krema","milk","whey"],x:NOMILK},
- {id:"alerjen",title:"Kuruyemiş",role:"Sert kabuklu yemiş — alerjik reaksiyon tetikleyebilir.",sev:"danger",p:["alerjen"],msg:"Kuruyemiş bileşeni tespit edildi; alerji profili için yüksek dikkat.",t:["findik","yer fistigi","badem","antep fistigi","ceviz","kaju","kuruyemis","hazelnut","peanut"],x:["hindistan cevizi"]},
- {id:"diger",title:"Diğer alerjenler (yumurta, soya, susam, hardal, kereviz, balık, sülfit)",role:"AB/TGK'da etikette belirtilmesi zorunlu alerjenler.",sev:"danger",p:["diger"],msg:"Etiket alerjeni (yumurta, soya, susam, hardal, kereviz, balık, kabuklu deniz ürünü veya sülfit) tespit edildi.",t:["yumurta","soya","susam","hardal","kereviz","balik","karides","midye","sulfit","e220","acibakla","egg","sesame","mustard","celery","fish"],x:["soya sutu"]},
- {id:"azo",title:"Azo boyar maddeler (E102, E104, E110, E122, E124, E129)",role:"Yapay renklendirici — AB'de çocuklarda dikkat/aktiviteyi etkileyebileceği uyarısı gerektirir.",sev:"warn",p:[],ages:["Çocuk / Genç"],msg:"Azo boyar madde içerir; çocuklarda dikkat ve aktiviteyi etkileyebileceği belirtilmiştir.",t:["e102","e104","e110","e122","e124","e129","tartrazin","gunes sarisi","azorubin"],x:[]}
+const BASE_K = [
+ {id:"e300",title:"Askorbik asit (E300 / C vitamini)",role:"Antioksidan — ürünün tazeliğini ve rengini korumaya yardımcı olur.",sev:"ok",p:["ekod"],msg:"",t:["e300","askorbik asit","ascorbic acid"],x:[]},
+ {id:"e250",title:"Nitrit bileşikleri (E250)",role:"Koruyucu ve renk sabitleyici — genellikle işlenmiş et ürünlerinde kullanılır.",sev:"warn",p:["tansiyon","ekod"],msg:"Nitrit içerir; tansiyon ve tuz hassasiyeti olanların ölçülü tüketmesi önerilir.",t:["e250","e-250","sodyum nitrit","potasyum nitrit"],x:[]},
+ {id:"tuz",title:"Tuz / Sodyum",role:"Tat verici ve koruyucu — sodyum kaynağıdır.",sev:"warn",p:["tansiyon"],msg:"Tuz veya sodyum bileşeni içerir; tansiyon veya tuz kısıtlaması olanlar miktarına dikkat etmeli.",t:["tuz","sodyum","e621","monosodyum glutamat"],x:["tuzsuz","tuz ilavesiz","tuz icermez"]},
+ {id:"gluten",title:"Gluten içeren tahıl",role:"Buğday, arpa, çavdar vb. — doğal olarak gluten içerir.",sev:"danger",p:["gluten"],msg:"Gluten içeren tahıl tespit edildi; çölyak veya gluten hassasiyeti için uygun değildir.",t:["bugday","gluten","arpa","cavdar","yulaf","irmik","bulgur","makarna","malt","wheat"],x:["glutensiz","gluten icermez","gluten free","gluten-free","maltodekstrin","glikoz surubu"]},
+ {id:"seker",title:"Şeker / Şurup",role:"Tatlandırıcı ve karbonhidrat kaynağıdır.",sev:"warn",p:["seker"],msg:"İlave şeker veya şurup içerir; şeker kontrolü veya diyabet hassasiyeti olanlar dikkat etmeli.",t:["seker","glikoz","fruktoz","invert","misir surubu","dekstroz","pekmez","sugar"],x:["sekersiz","seker ilavesiz","seker ilave edilmemistir","sugar free"]},
+ {id:"laktoz",title:"Süt / Laktoz bileşeni",role:"Süt türevidir — laktoz içerebilir ve yaygın alerjenler arasındadır.",sev:"warn",p:["laktoz"],msg:"Süt veya laktoz bileşeni içerir; laktoz intoleransı veya süt hassasiyeti olanlar dikkat etmeli.",t:["sut","peynir alti suyu","laktoz","kazein","tereyag","krema","milk","whey"],x:NOMILK},
+ {id:"alerjen",title:"Kuruyemiş",role:"Sert kabuklu yemiş — hassas kişilerde alerjik reaksiyon tetikleyebilir.",sev:"danger",p:["alerjen"],msg:"Kuruyemiş bileşeni tespit edildi; kuruyemiş alerjisi olanlar için uygun değildir.",t:["findik","yer fistigi","badem","antep fistigi","ceviz","kaju","kuruyemis","hazelnut","peanut"],x:["hindistan cevizi"]},
+ {id:"diger",title:"Diğer yaygın alerjenler (yumurta, soya, susam, hardal, kereviz, balık, sülfit)",role:"Etikette belirtilmesi zorunlu başlıca alerjen gruplarıdır.",sev:"danger",p:["diger"],msg:"Etiket alerjeni (yumurta, soya, susam, hardal, kereviz, balık, kabuklu deniz ürünü veya sülfit) tespit edildi.",t:["yumurta","soya","susam","hardal","kereviz","balik","karides","midye","sulfit","e220","acibakla","egg","sesame","mustard","celery","fish"],x:["soya sutu"]},
+ {id:"azo",title:"Azo renklendiriciler (E102, E104, E110, E122, E124, E129)",role:"Yapay gıda boyası — çocuklarda dikkat ve hareketlilik üzerinde olumsuz etki oluşturabileceği belirtilir.",sev:"warn",p:[],ages:["Çocuk / Genç"],msg:"Azo grubu renklendirici içerir; çocuklarda dikkat ve aktiviteyi etkileyebileceği için tercih ederken göz önünde bulundurulmalı.",t:["e102","e104","e110","e122","e124","e129","tartrazin","gunes sarisi","azorubin"],x:[]}
 ];
 const TAGMAP = {"en:gluten":"gluten","en:milk":"laktoz","en:nuts":"alerjen","en:peanuts":"alerjen","en:eggs":"diger","en:soybeans":"diger","en:sesame-seeds":"diger","en:mustard":"diger","en:celery":"diger","en:fish":"diger","en:crustaceans":"diger","en:sulphur-dioxide-and-sulphites":"diger"};
 const TRACE = /icerebilir|eser miktar|iz miktar|ayni tesis|ayni hatta|capraz|may contain|traces/;
 const LOCAL_DB = {"8697728950148":{title:"Kaya Kardeşler Çıtır Galeta (Tam Buğdaylı)",ingredients:"Tam buğday unu, içme suyu, bitkisel yağ, ekmek mayası, tuz, antioksidan (askorbik asit), enzimler. Alerjen Uyarısı: Gluten."}};
 
-let S = {members:[{id:"m_1",name:"Ben",ageGroup:"Yetişkin",sens:[],cross:true}],active:"m_1",pro:false,done:false,autoCrop:true};
-try{const r=JSON.parse(localStorage.getItem(LS_KEY)); if(r&&Array.isArray(r.members)&&r.members.length) S=Object.assign(S,r);}catch(e){}
+let S = {
+  members:[{id:"m_1",name:"Ben",ageGroup:"Yetişkin",sens:[],cross:true}],
+  customSens:[],
+  active:"m_1",pro:false,done:false,autoCrop:true
+};
+try{
+  const r=JSON.parse(localStorage.getItem(LS_KEY));
+  if(r&&Array.isArray(r.members)&&r.members.length){
+    S=Object.assign(S,r);
+    if(!Array.isArray(S.customSens)) S.customSens=[];
+  }
+}catch(e){}
 const save = () => {try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}};
 let T = {s1:new Set(),s4:new Set(),edit:null,cross:true,from:"screen-2",last:null};
 let stream=null,timer=null,mode="";
 
+const allSens = () => [...BASE_SENS, ...S.customSens.map(c=>({id:c.id,label:c.label,custom:true}))];
+const allRules = () => [
+  ...BASE_K,
+  ...S.customSens.map(c=>({
+    id:c.id,
+    title:c.label+" (Özel Hassasiyet)",
+    role:"Kullanıcı tarafından eklenen özel bileşen/hassasiyet kuralı.",
+    sev:"warn",
+    p:[c.id],
+    msg:`"${c.label}" özel hassasiyetinizle eşleşen ifade bulundu.`,
+    t:c.terms&&c.terms.length?c.terms:[fold(c.label)],
+    x:[fold(c.label)+"siz",fold(c.label)+"suz",fold(c.label)+" icermez"]
+  }))
+];
+
 const active = () => S.members.find(m=>m.id===S.active)||S.members[0];
 const extras = () => S.members.length-1;
 const limit = () => S.pro?PRO_EXTRA:FREE_EXTRA;
-const sensLabel = a => a&&a.length?a.map(i=>(SENS.find(s=>s.id===i)||{}).label).filter(Boolean).join(", "):"Hassasiyet seçilmedi";
+const sensLabel = a => {
+  if(!a||!a.length) return "Genel kontrol";
+  const list=allSens();
+  const labels=a.map(i=>(list.find(s=>s.id===i)||{}).label).filter(Boolean);
+  return labels.length?labels.join(", "):"Genel kontrol";
+};
+
+function addCustomSensitivity(raw, targetSet, gridId){
+  const clean=raw.trim().replace(/\s+/g," ");
+  if(!clean) return false;
+  const f=fold(clean);
+  const existing=allSens().find(x=>fold(x.label)===f);
+  if(existing){
+    targetSet.add(existing.id);
+    chips(gridId,targetSet);
+    return true;
+  }
+  const id="cust_"+Date.now()+"_"+Math.floor(Math.random()*1000);
+  const terms=[f];
+  const parts=f.split(/[,/]+/).map(x=>x.trim()).filter(x=>x.length>=2);
+  parts.forEach(p=>{if(!terms.includes(p)) terms.push(p);});
+  S.customSens.push({id,label:clean,terms});
+  save();
+  targetSet.add(id);
+  chips(gridId,targetSet);
+  return true;
+}
+
+function deleteCustomSensitivity(id){
+  S.customSens=S.customSens.filter(c=>c.id!==id);
+  S.members.forEach(m=>{m.sens=m.sens.filter(x=>x!==id);});
+  T.s1.delete(id); T.s4.delete(id);
+  save(); topbar();
+}
 
 const IDS=["screen-1","screen-2","screen-3","screen-4","screen-5"];
 function show(id,push=true){
@@ -252,20 +403,39 @@ function status(msg,type=""){
 
 function chips(gridId,set){
   const g=$(gridId); g.innerHTML="";
-  SENS.forEach(s=>{
+  allSens().forEach(s=>{
     const b=document.createElement("button"); b.type="button"; b.className="chip";
-    const on=set.has(s.id); b.setAttribute("aria-pressed",on); b.textContent=s.label+(on?" ✓":"");
+    const on=set.has(s.id); b.setAttribute("aria-pressed",on);
+    const lbl=document.createElement("span");
+    lbl.textContent=s.label+(on?" ✓":"");
+    b.appendChild(lbl);
+    if(s.custom){
+      const x=document.createElement("span");
+      x.className="delx"; x.textContent="✕"; x.title="Özel hassasiyeti sil";
+      x.onclick=ev=>{ev.stopPropagation(); deleteCustomSensitivity(s.id); chips(gridId,set);};
+      b.appendChild(x);
+    }
     b.onclick=()=>{on?set.delete(s.id):set.add(s.id);chips(gridId,set);};
     g.appendChild(b);
   });
 }
+
+$("s1addSens").onclick=()=>{
+  const inp=$("s1newSens");
+  if(addCustomSensitivity(inp.value,T.s1,"s1c")) inp.value="";
+};
+$("s1newSens").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("s1addSens").click();}};
 
 $("s1go").onclick=()=>{
   const m=S.members[0];
   m.name=$("s1n").value.trim()||"Ben"; m.ageGroup=$("s1a").value; m.sens=[...T.s1];
   S.active=m.id; S.done=true; save(); topbar(); show("screen-2");
 };
-function topbar(){const a=active();$("s2n").textContent=a.name;$("s2s").textContent=sensLabel(a.sens);}
+function topbar(){
+  const a=active();
+  $("s2n").textContent=a.name;
+  $("s2s").textContent=sensLabel(a.sens);
+}
 
 function syncCropPref(){
   const b=$("ocrCropPref");
@@ -281,7 +451,8 @@ function renderDr(){
   S.members.forEach(m=>{
     const on=m.id===S.active, r=document.createElement("div"); r.className="mem"+(on?" on":"");
     const i=document.createElement("div"); i.className="i";
-    const st=document.createElement("strong"); st.textContent=m.name+(on?" (Aktif)":"");
+    const st=document.createElement("strong");
+    st.textContent=m.name+(on?" (Aktif)":"");
     i.appendChild(st); i.appendChild(document.createTextNode(m.ageGroup+" • "+sensLabel(m.sens)));
     i.onclick=()=>{S.active=m.id;save();topbar();if(!$("screen-3").classList.contains("hidden")&&T.last)result(T.last.title,T.last.ing,T.last.code,T.last.extra);closeDr();};
     const e=document.createElement("button"); e.type="button"; e.className="bs"; e.textContent="Düzenle";
@@ -299,16 +470,22 @@ $("addMem").onclick=()=>{
   else if(!S.pro) openPro();
 };
 
+$("s4addSens").onclick=()=>{
+  const inp=$("s4newSens");
+  if(addCustomSensitivity(inp.value,T.s4,"s4c")) inp.value="";
+};
+$("s4newSens").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("s4addSens").click();}};
+
 function openS4(id){
   T.from=IDS.find(s=>!$(s).classList.contains("hidden"))||"screen-2"; T.edit=id;
   const dw=$("s4dw");
   if(id){
     const m=S.members.find(x=>x.id===id);
-    $("s4p").textContent="Profili Düzenle"; $("s4h").textContent=m.name+" — Profil Ayarları";
+    $("s4p").textContent="👤 Profili Düzenle"; $("s4h").textContent=m.name+" — Profil Ayarları";
     $("s4n").value=m.name; $("s4a").value=m.ageGroup; T.s4=new Set(m.sens); T.cross=m.cross;
     dw.classList.toggle("hidden",id===S.members[0].id);
   }else{
-    $("s4p").textContent="Aile Üyesi Ekle"; $("s4h").textContent="Yeni Profil";
+    $("s4p").textContent="👤 Aile Üyesi Ekle"; $("s4h").textContent="Yeni Profil";
     $("s4n").value=""; $("s4a").value="Yetişkin"; T.s4=new Set(); T.cross=true; dw.classList.add("hidden");
   }
   chips("s4c",T.s4); crossBtn(); show("screen-4");
@@ -353,7 +530,7 @@ function stopCam(){
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
   const v=$("vid"); v.srcObject=null; v.classList.add("hidden");
   $("guide").classList.add("hidden"); $("camPh").classList.remove("hidden");
-  $("bBar").textContent="Barkod Oku";
+  $("bBar").textContent="📷 Barkod Okut";
 }
 function showBarFb(){ $("barFb").classList.remove("hidden"); }
 function camErr(e){
@@ -362,14 +539,14 @@ function camErr(e){
     let m="Kamera izni verilmedi. Adres çubuğundaki kilit/kamera simgesine dokunup Kamera iznini 'İzin ver' yap ve sayfayı yenile.";
     if(window.self!==window.top) m+=" Sayfa bir çerçeve (iframe) içinde açılmış görünüyor; doğrudan tarayıcıda aç.";
     if(!window.isSecureContext) m+=" Ayrıca kamera için HTTPS gerekir.";
-    return m+" Canlı kamera yerine 'Barkodu Fotoğrafla' ya da 'İçindekileri Oku' düğmesini kullanabilirsin.";
+    return m+" Canlı kamera yerine aşağıdan fotoğraf çekerek devam edebilirsin.";
   }
-  if(n==="NotFoundError") return "Bu cihazda kamera bulunamadı. Elle barkod girebilir veya fotoğraf yükleyebilirsin.";
-  if(n==="NotReadableError") return "Kamera başka bir uygulama tarafından kullanılıyor olabilir. Diğer uygulamaları kapatıp tekrar dene.";
-  return "Kamera açılamadı: "+((e&&e.message)||"bilinmeyen hata")+". Elle barkod girebilir veya fotoğraf yükleyebilirsin.";
+  if(n==="NotFoundError") return "Bu cihazda kamera bulunamadı. Aşağıdaki 'Elle Barkod Gir' bölümünden numara yazabilirsin.";
+  if(n==="NotReadableError") return "Kamera şu an başka bir uygulama tarafından kullanılıyor olabilir. Kapatıp tekrar dene.";
+  return "Kamera açılamadı: "+((e&&e.message)||"bilinmeyen hata")+". Aşağıdan fotoğraf yükleyebilir veya barkodu elle girebilirsin.";
 }
 async function openCam(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) throw new Error("Tarayıcı kamerayı desteklemiyor veya HTTPS gerekiyor. Aşağıdan elle barkod girebilir ya da fotoğraf yükleyebilirsin.");
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) throw new Error("Tarayıcı kamerayı desteklemiyor veya HTTPS gerekiyor.");
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false});}
   catch(e){stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}
   const v=$("vid"); v.srcObject=stream; await v.play();
@@ -381,8 +558,8 @@ $("bBar").onclick=async()=>{
   stopCam(); status("Kamera açılıyor...","working");
   try{
     await openCam(); mode="bar";
-    $("bBar").textContent="Kamerayı Kapat"; $("guideTag").textContent="Barkodu çerçeveye hizala";
-    status("Barkod taranıyor...","working");
+    $("bBar").textContent="Kamerayı Kapat"; $("guideTag").textContent="Barkodu çerçeveye ortala";
+    status("Barkod aranıyor... Kamerayı barkoda yaklaştır.","working");
     const v=$("vid"),c=$("cv"),ctx=c.getContext("2d");
     const nat=("BarcodeDetector" in window)?new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]}):null;
     const fb=(!nat&&window.Html5Qrcode)?new Html5Qrcode("hq"):null;
@@ -390,7 +567,7 @@ $("bBar").onclick=async()=>{
     let busy=false; const t0=Date.now();
     timer=setInterval(async()=>{
       if(mode!=="bar"||busy||v.readyState<2) return; busy=true;
-      if(Date.now()-t0>10000&&$("barFb").classList.contains("hidden")){showBarFb();status("Barkod okunamıyor. Yaklaşıp düz tut ya da aşağıdan fotoğrafını çek.","working");}
+      if(Date.now()-t0>8000&&$("barFb").classList.contains("hidden")){showBarFb();status("Barkod odaklanamadıysa biraz geri çek veya aşağıdan fotoğrafını çek.","working");}
       try{
         let code=null;
         if(nat){const r=await nat.detect(v); if(r&&r[0]&&r[0].rawValue) code=r[0].rawValue;}
@@ -427,10 +604,10 @@ async function decodeBarcode(canvas){
 }
 $("photoIng").onchange=e=>loadPhoto(e,ingredientFlow,3200);
 $("photoBar").onchange=e=>loadPhoto(e,async c=>{
-  status("Barkod aranıyor...","working");
+  status("Fotoğrafta barkod aranıyor...","working");
   const code=await decodeBarcode(c);
   if(code) onCode(code.trim());
-  else{ showBarFb(); status("Fotoğraftan barkod okunamadı. Barkodu daha yakından, düz ve net çekmeyi dene ya da numarayı elle yaz.","error");}
+  else{ showBarFb(); status("Fotoğraftan barkod okunamadı. Barkodu daha yakından ve parlamasız çek ya da numarayı aşağıdan elle yaz.","error");}
 });
 
 function prepOcr(src){
@@ -537,6 +714,7 @@ function cleanOcrOutput(data){
     .filter(tok=>!isGarbledToken(tok, null))
     .join(" ")
     .replace(/\s+([,.;:)%])/g,"$1")
+    .replace(/([(\[])\s+/g,"$1")
     .replace(/\s{2,}/g," ")
     .trim();
   return fallback;
@@ -547,14 +725,14 @@ function cutIngredients(t){
   return i>=0?t.slice(i).trim():t;
 }
 
-const OCR_TIP="Etiket net okunamadı veya anlamsız kelimeler ayıklandı. İçindekiler yazısını düz karşıdan, yakından ve parlamasız çek; mümkünse kırparak sadece içindekiler kısmını seç.";
+const OCR_TIP="Etiket yazısı tam net okunamadı. Yazıyı düz karşıdan, parlamasız çek; mümkünse kırparak sadece içindekiler kısmını seç.";
 
 async function runOcr(canvas){
-  status("Metin okunuyor... (ilk seferde dil verisi indirilir)","working");
+  status("Etiket yazısı okunuyor...","working");
   try{
     if(!window.Tesseract) throw new Error("ocr");
     const w=await Tesseract.createWorker("tur+eng",1,{
-      logger:m=>{if(m.status==="recognizing text") status("Metin okunuyor %"+Math.round(m.progress*100),"working");}
+      logger:m=>{if(m.status==="recognizing text") status("Yazı okunuyor %"+Math.round(m.progress*100),"working");}
     });
     await w.setParameters({
       tessedit_pageseg_mode:"6",
@@ -571,26 +749,28 @@ async function runOcr(canvas){
 
     if(cleaned.length<8 || good<4 || (conf<48 && good<8)){
       const pt=T.pending;
-      result(pt?pt.title:"Kameradan Okunan Etiket",null,pt?pt.code:"",pt?pt.extra:null);
+      result(pt?pt.title:"Fotoğraftan Okunan Etiket",null,pt?pt.code:"",pt?pt.extra:null);
       $("s3i").value=cleaned;
-      $("s3a").innerHTML=`<div class="ip" style="background:var(--ib)">${esc(OCR_TIP)}<br><br>Temizlenmiş metin aşağıda; eksikleri tamamlayıp <em>Düzelt ve Yeniden Analiz Et</em>'e basabilirsin.</div>`;
+      $("s3sum").className="sumbox info";
+      $("s3sum").innerHTML=`<strong>Etiket net okunamadı.</strong> ${esc(OCR_TIP)}`;
+      $("s3a").innerHTML=`<div class="ip" style="background:var(--ib)">Okunabilen kısımlar aşağıya aktarıldı; eksikleri tamamlayıp <em>Metni Güncelle ve Tekrar Kontrol Et</em>'e basabilirsin.</div>`;
       if(T.cv){
-        $("s3a").insertAdjacentHTML("beforeend",'<button type="button" class="bo" id="s3sel" style="margin-top:8px">✂️ Yazıyı elle seçip tekrar oku</button>');
-        $("s3sel").onclick=()=>openCrop(T.cv,"İçindekiler yazısının üzerine dikdörtgen çiz.");
+        $("s3a").insertAdjacentHTML("beforeend",'<button type="button" class="bo" id="s3sel" style="margin-top:4px">✂️ Yazıyı Elle Seçip Tekrar Oku</button>');
+        $("s3sel").onclick=()=>openCrop(T.cv,"İçindekiler yazısının üzerine parmağınla dikdörtgen çiz.");
       }
     }else{
       const pt=T.pending, ing=cutIngredients(cleaned);
-      result(pt?pt.title:"Kameradan Okunan Etiket",ing,pt?pt.code:"",pt?pt.extra:null);
+      result(pt?pt.title:"Fotoğraftan Okunan Etiket",ing,pt?pt.code:"",pt?pt.extra:null);
       if(pt){putP(pt.code,{title:pt.title,ingredients:ing}); T.pending=null;}
     }
   }catch(e){
     status("");
     const pt=T.pending;
-    result(pt?pt.title:"Kameradan Okunan Etiket",null,pt?pt.code:"",pt?pt.extra:null);
+    result(pt?pt.title:"Fotoğraftan Okunan Etiket",null,pt?pt.code:"",pt?pt.extra:null);
   }
 }
 
-$("bMan").onclick=()=>{const c=$("manual").value.replace(/\D/g,""); if(c.length<8) return status("Geçerli bir barkod gir (8–14 hane).","error"); stopCam(); onCode(c);};
+$("bMan").onclick=()=>{const c=$("manual").value.replace(/\D/g,""); if(c.length<8) return status("Lütfen 8 ile 14 hane arasında geçerli bir barkod gir.","error"); stopCam(); onCode(c);};
 function offIng(p){
   const cl=t=>(t||"").replace(/<[^>]+>/g,"").replace(/_/g," ").replace(/\s+/g," ").trim();
   const keys=Object.keys(p).filter(k=>/^ingredients_text(_with_allergens)?(_[a-z]{2,3})?$/.test(k)&&typeof p[k]==="string"&&cl(p[k]));
@@ -607,7 +787,7 @@ function offIng(p){
 }
 async function onCode(code,ocrCv){
   T.pending=null; $("barFb").classList.add("hidden");
-  status(`Barkod okundu (${code}), ürün aranıyor...`,"working");
+  status(`Barkod (${code}) sorgulanıyor...`,"working");
   const known=LOCAL_DB[code]||getP(code);
   if(known){status("");return result(known.title,known.ingredients,code,null);}
   const ac=new AbortController(), to=setTimeout(()=>ac.abort(),12000);
@@ -621,17 +801,18 @@ async function onCode(code,ocrCv){
   if(p){
     const n=p.nutriments||{}, r=offIng(p);
     extra={al:p.allergens_tags||[],tr:p.traces_tags||[],salt:+n.salt_100g||0,sugar:+n.sugar_100g||+n.sugars_100g||0,
-      note:r&&r.src==="tags"?"Bileşenler veritabanı etiketlerinden alındı (yaklaşık)":""};
+      note:r&&r.src==="tags"?"Bileşenler veritabanı etiketlerinden alındı":""};
     title=p.product_name_tr||p.product_name||p.product_name_en||title;
     if(r) return result(title,r.text,code,extra);
   }
   T.pending={code,title,extra,fail};
-  if(ocrCv) return openCrop(ocrCv,(p?"Ürün bulundu ama içindekiler kayıtlı değil":fail?"Ürün bilgisine ulaşılamadı":"Ürün veritabanında yok")+". İçindekiler yazısının üzerine dikdörtgen çiz; bu ürüne kaydedilecek.");
+  if(ocrCv) return openCrop(ocrCv,(p?"Ürün bulundu ama içindekiler kayıtlı değil":fail?"İnternet bağlantısı sağlanamadı":"Bu ürün veritabanında henüz yok")+". İçindekiler yazısının üzerine dikdörtgen çiz; bu barkoda kaydedilecek.");
   result(title,null,code,extra);
 }
 
 function analyze(text,extra){
   const map=new Map();
+  const K = allRules();
   fold(text).split(/[.;]+/).forEach(seg=>{
     const trace=TRACE.test(seg);
     K.forEach(it=>{
@@ -646,30 +827,30 @@ function analyze(text,extra){
       if(!p) map.set(id,{...it,hit:"veritabanı etiketi",trace:isTrace}); else if(!isTrace) p.trace=false;
     };
     extra.tr.forEach(t=>addTag(t,true)); extra.al.forEach(t=>addTag(t,false));
-    if(extra.salt>1.5){const it=K.find(k=>k.id==="tuz"),p=map.get("tuz"); const o={...it,hit:"besin değeri",trace:false,msg:`100 g'da ${extra.salt.toFixed(1)} g tuz (yüksek düzey).`}; map.set("tuz",p?{...p,msg:o.msg,trace:false}:o);}
-    if(extra.sugar>22.5){const it=K.find(k=>k.id==="seker"),p=map.get("seker"); const o={...it,hit:"besin değeri",trace:false,msg:`100 g'da ${extra.sugar.toFixed(1)} g şeker (yüksek düzey).`}; map.set("seker",p?{...p,msg:o.msg,trace:false}:o);}
+    if(extra.salt>1.5){const it=K.find(k=>k.id==="tuz"),p=map.get("tuz"); const o={...it,hit:"besin değeri",trace:false,msg:`100 g üründe ${extra.salt.toFixed(1)} g tuz bulunuyor (yüksek tuz düzeyi).`}; map.set("tuz",p?{...p,msg:o.msg,trace:false}:o);}
+    if(extra.sugar>22.5){const it=K.find(k=>k.id==="seker"),p=map.get("seker"); const o={...it,hit:"besin değeri",trace:false,msg:`100 g üründe ${extra.sugar.toFixed(1)} g şeker bulunuyor (yüksek şeker düzeyi).`}; map.set("seker",p?{...p,msg:o.msg,trace:false}:o);}
   }
   return [...map.values()];
 }
 const rel=(d,m)=>d.sev!=="ok"&&(d.p.some(x=>m.sens.includes(x))||(d.ages&&d.ages.includes(m.ageGroup)));
-const line=d=>`<div class="ln">• <strong>${esc(d.title)}:</strong> ${d.trace?"Üretimde eser miktar / çapraz bulaş ifadesi var.":esc(d.msg)}</div>`;
+const line=d=>`<div class="ln">• <strong>${esc(d.title)}:</strong> ${d.trace?"Üretim hattında eser miktar / çapraz bulaşma riski belirtilmiş.":esc(d.msg)}</div>`;
 
 function result(title,ing,code,extra){
   T.last={title,ing,code,extra};
   const m=active(), text=ing||"";
   const det=(ing||extra)?analyze(text,extra):[];
   $("s3t").textContent=title;
-  $("s3m").textContent=(code?`Barkod: ${code} • `:"")+`Aktif Profil: ${m.name}`+(code&&!LOCAL_DB[code]&&getP(code)?" • Senin okuttuğun içerik (hatalıysa düzelt)":"")+(extra&&extra.note?" • "+extra.note:"");
+  $("s3m").textContent=(code?`Barkod: ${code} • `:"")+`Profil: ${m.name}`+(code&&!LOCAL_DB[code]&&getP(code)?" • Kaydedilmiş etiket":"")+(extra&&extra.note?" • "+extra.note:"");
   $("s3i").value=text;
   const am=text.match(/alerjen[^.]*\./i); $("s3al").textContent=am?am[0]:"";
-  const b=$("s3b"), area=$("s3a"), cw=$("s3cw"), cl=$("s3c");
+  const b=$("s3b"), sum=$("s3sum"), area=$("s3a"), cw=$("s3cw"), cl=$("s3c");
 
   if(!ing&&!det.length){
-    b.className="badge info"; b.textContent="Analiz yapılamadı";
+    b.className="badge info"; b.textContent="İçerik Bilgisi Eksik";
     const pn=T.pending;
-    const msg=pn?(pn.fail?"Ürün bilgisine ulaşılamadı; internet bağlantını kontrol et ya da etiketi fotoğraflayıp okut.":"Bu barkod için içindekiler kayıtlı değil. Etiketi fotoğraflarsan içindekiler okunur ve bu ürüne kaydedilir; sonraki taramada otomatik gelir."):"İçindekiler okunamadı veya kayıtlı değil. Işıklı ortamda yaklaşıp yeniden dene, fotoğraf yükle ya da aşağıya içindekileri elle yazıp <em>Yeniden Analiz Et</em>'e bas.";
-    area.innerHTML=`<div class="ip" style="background:var(--ib)">${msg} Bu durumda ürünün güvenli olduğu anlamına gelmez.</div>`;
-    area.insertAdjacentHTML("beforeend",'<button type="button" class="bo" id="s3ph">📷 İçindekileri Fotoğrafla</button>');
+    sum.className="sumbox info";
+    sum.innerHTML=pn?(pn.fail?"<strong>Bağlantı kurulamadı.</strong> İnternetini kontrol et veya paketin içindekiler kısmını fotoğrafla.":"<strong>Bu barkod henüz kayıtlı değil.</strong> Paketin içindekiler kısmını fotoğraflarsan metin okunur ve bir sonraki tarama için kaydedilir."):"<strong>İçindekiler okunamadı.</strong> Daha net bir fotoğrafla tekrar deneyebilir veya aşağıya elle yazabilirsin.";
+    area.innerHTML=`<button type="button" class="bp" id="s3ph" style="margin-bottom:10px">📝 İçindekiler Fotoğrafı Çek</button>`;
     $("s3ph").onclick=()=>{show("screen-2");$("photoIng").click();};
     cw.classList.add("hidden"); return show("screen-3");
   }
@@ -682,26 +863,41 @@ function result(title,ing,code,extra){
     const h=det.filter(d=>rel(d,o)); if(h.length) fam.push({o,h});
   });
 
-  if(danger.length){b.className="badge danger";b.textContent="Uyarı: Hassasiyet profiliyle uyumsuz";}
-  else if(warn.length||trace.length||fam.length){b.className="badge warn";b.textContent=trace.length&&!warn.length?"Eser miktar / çapraz bulaş riski":"Dikkat edilmesi gereken bileşen";}
-  else{b.className="badge info";b.textContent=m.sens.length?"Uyarı bulunamadı — etiketi yine de kendin kontrol et":"Temel etiket bilgisi (hassasiyet seçilmedi)";}
+  if(danger.length){
+    b.className="badge danger"; b.textContent="⛔ Uygun Değil — Hassasiyet Eşleşmesi";
+    sum.className="sumbox danger";
+    sum.innerHTML=`<strong>${esc(m.name)}</strong> profilindeki hassasiyetle doğrudan çakışan bileşen bulundu. Tüketmeden önce aşağıdaki uyarıyı incele.`;
+  }else if(warn.length||trace.length||fam.length){
+    b.className="badge warn"; b.textContent=trace.length&&!warn.length&&!fam.length?"⚠️ Eser Miktar / Çapraz Bulaşma":"⚠️ Dikkat Edilmesi Gereken Bileşen";
+    sum.className="sumbox warn";
+    sum.innerHTML=fam.length&&!warn.length&&!trace.length
+      ?`<strong>${esc(m.name)}</strong> için doğrudan uyarı yok ancak diğer aile üyeleri için dikkat edilmesi gereken bileşen bulundu.`
+      :`Seçili profil ayarlarına göre miktarı veya içeriği kontrol edilmesi gereken bileşenler var.`;
+  }else if(m.sens.length){
+    b.className="badge ok"; b.textContent="✓ Seçili Hassasiyetlerle Eşleşme Yok";
+    sum.className="sumbox ok";
+    sum.innerHTML=`<strong>${esc(m.name)}</strong> için işaretli hassasiyetlere takılan bir bileşen bulunmadı. Yine de paket etiketini gözden geçirmen önerilir.`;
+  }else{
+    b.className="badge info"; b.textContent="ℹ️ Genel İçerik Özeti";
+    sum.className="sumbox info";
+    sum.innerHTML=`Herhangi bir hassasiyet seçili değil. Aşağıda üründeki öne çıkan bileşen ve katkıları görebilir, dilersen <strong>Profil</strong> menüsünden kişisel uyarı açabilirsin.`;
+  }
 
   let h="";
-  if(danger.length) h+=`<div class="al"><div class="alt">${esc(m.name)} için uyarı</div>${danger.map(line).join("")}</div>`;
+  if(danger.length) h+=`<div class="al"><div class="alt">${esc(m.name)} için önemli uyarı</div>${danger.map(line).join("")}</div>`;
   const soft=[...warn,...trace];
-  if(soft.length) h+=`<div class="al warn"><div class="alt">${esc(m.name)} için dikkat</div>${soft.map(line).join("")}</div>`;
-  if(!m.sens.length) h+=`<div class="ip" style="background:var(--ib)"><strong>Hassasiyet seçili değil.</strong> <em>Profil</em> menüsünden seçersen kişisel uyarılar da görünür.</div>`;
-  if(fam.length) h+=`<div class="al warn"><div class="alt">Diğer aile üyeleri için dikkat</div>${fam.map(f=>`<div class="ln">• <strong>${esc(f.o.name)}:</strong> ${f.h.map(x=>esc(x.title)+(x.trace?" (iz)":"")).join(", ")}</div>`).join("")}</div>`;
+  if(soft.length) h+=`<div class="al warn"><div class="alt">${esc(m.name)} için dikkat noktaları</div>${soft.map(line).join("")}</div>`;
+  if(fam.length) h+=`<div class="al warn"><div class="alt">Diğer aile üyeleri için uyarı</div>${fam.map(f=>`<div class="ln">• <strong>${esc(f.o.name)}:</strong> ${f.h.map(x=>esc(x.title)+(x.trace?" (eser miktar)":"")).join(", ")}</div>`).join("")}</div>`;
   area.innerHTML=h;
   if(!ing&&T.pending){
-    area.insertAdjacentHTML("beforeend",'<div class="ip" style="background:var(--ib)"><strong>İçindekiler metni bulunamadı.</strong> Yukarıdaki sonuç yalnızca veritabanındaki alerjen/besin bilgilerine dayanıyor ve eksik olabilir. Etiketi fotoğraflarsan metin okunur ve bu ürüne kaydedilir.</div><button type="button" class="bo" id="s3ph2">📷 İçindekileri Fotoğrafla</button>');
+    area.insertAdjacentHTML("beforeend",'<div class="ip" style="background:var(--ib)"><strong>İçindekiler listesi eksik.</strong> Bu sonuç yalnızca genel ürün etiketlerine dayanıyor. Tam analiz için içindekiler kısmını fotoğraflayabilirsin.</div><button type="button" class="bo" id="s3ph2" style="margin-bottom:10px">📝 İçindekiler Fotoğrafı Çek</button>');
     $("s3ph2").onclick=()=>{show("screen-2");$("photoIng").click();};
   }
 
-  let ch=det.map(d=>`<div class="cr"><strong>${esc(d.title)}</strong> <span style="color:var(--mu);font-size:.76rem">(${esc(d.hit)})</span><br>${esc(d.role)}</div>`).join("");
+  let ch=det.map(d=>`<div class="cr"><strong>${esc(d.title)}</strong> <span style="color:var(--mu);font-size:.76rem">(metinde: ${esc(d.hit)})</span><br>${esc(d.role)}</div>`).join("");
   const codes=[...new Set((fold(text).match(/\be\s?-?\d{3,4}[a-i]?\b/g)||[]).map(c=>c.replace(/[\s-]/g,"").toUpperCase()))];
-  if(codes.length) ch+=`<div class="cr"><strong>Tespit edilen E-kodları:</strong> ${esc(codes.join(", "))}<br><span style="color:var(--mu)">Anlamı için JECFA veya EFSA veritabanında ara.</span></div>`;
-  cl.innerHTML=ch||`<div style="color:var(--mu)">Kayıtlı bileşen eşleşmesi bulunmadı. Bu, listede olmayan bir bileşen olmadığı anlamına gelmez; içindekileri kendin oku.</div>`;
+  if(codes.length) ch+=`<div class="cr"><strong>Bulunan E-kodları:</strong> ${esc(codes.join(", "))}<br><span style="color:var(--mu)">Detaylı bilgi için alttaki resmi katkı veritabanlarından kontrol edebilirsin.</span></div>`;
+  cl.innerHTML=ch||`<div style="color:var(--mu)">Kayıtlı özel bileşen eşleşmesi bulunmadı. Tüm içerik için aşağıdaki metni inceleyebilirsin.</div>`;
   show("screen-3");
 }
 $("s3re").onclick=()=>{const v=$("s3i").value.trim(); if(T.last&&T.last.code&&v) putP(T.last.code,{title:T.last.title,ingredients:v}); result(T.last?T.last.title:"Elle Girilen İçerik",v||null,T.last?T.last.code:"",T.last?T.last.extra:null);};
@@ -715,7 +911,7 @@ async function ingredientFlow(c){
   const k=document.createElement("canvas"); k.width=c.width; k.height=c.height; k.getContext("2d").drawImage(c,0,0);
   T.cv=k;
   if(S.autoCrop){
-    openCrop(k,"İçindekiler metninin üzerine dikdörtgen çiz veya 'Tümü' ile tamamını oku.");
+    openCrop(k,"İçindekiler yazısının üzerine parmağınla dikdörtgen çiz veya 'Tamamını Oku'ya bas.");
   }else{
     runOcr(c);
   }
