@@ -473,25 +473,40 @@ async function runOcr(canvas){
 
 /* ===== Barkod arama ===== */
 $("bMan").onclick=()=>{const c=$("manual").value.replace(/\D/g,""); if(c.length<8) return status("Geçerli bir barkod gir (8–14 hane).","error"); stopCam(); onCode(c);};
+/* Open Food Facts ürününden içindekiler metnini mümkün olan her yerden topla */
+function offIng(p){
+  const cl=t=>(t||"").replace(/<[^>]+>/g,"").replace(/_/g," ").replace(/\s+/g," ").trim();
+  const keys=Object.keys(p).filter(k=>/^ingredients_text(_with_allergens)?(_[a-z]{2,3})?$/.test(k)&&typeof p[k]==="string"&&cl(p[k]));
+  const rank=k=>/_tr$/.test(k)?0:k==="ingredients_text"?1:/_en$/.test(k)?2:/with_allergens/.test(k)?3:4;
+  keys.sort((x,y)=>rank(x)-rank(y));
+  if(keys.length) return {text:cl(p[keys[0]]),src:"text"};
+  if(Array.isArray(p.ingredients)){const t=p.ingredients.map(i=>i&&i.text).filter(Boolean).join(", "); if(cl(t)) return {text:cl(t),src:"list"};}
+  if(Array.isArray(p.ingredients_tags)&&p.ingredients_tags.length){
+    const nm=t=>t.replace(/^[a-z]{2}:/,"").replace(/-/g," ");
+    const add=(p.additives_tags||[]).map(t=>nm(t).toUpperCase());
+    return {text:[...p.ingredients_tags.map(nm),...add].join(", "),src:"tags"};
+  }
+  return null;
+}
 async function onCode(code,ocrCv){
   T.pending=null;
   status(`Barkod okundu (${code}), ürün aranıyor...`,"working");
   const known=LOCAL_DB[code]||getP(code);
   if(known){status("");return result(known.title,known.ingredients,code,null);}
-  const ac=new AbortController(), to=setTimeout(()=>ac.abort(),9000);
+  const ac=new AbortController(), to=setTimeout(()=>ac.abort(),12000);
   let p=null, fail=false;
   try{
-    const res=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_tr,product_name_en,ingredients_text,ingredients_text_tr,ingredients_text_en,ingredients_text_fr,ingredients_text_de,ingredients,allergens_tags,traces_tags,nutriments`,{signal:ac.signal});
+    const res=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`,{signal:ac.signal});
     if(res.status!==404){ if(!res.ok) throw new Error("http"); const d=await res.json(); if(d.status===1&&d.product) p=d.product; }
   }catch(e){fail=true;}finally{clearTimeout(to);}
   status("");
   let title=`Barkodlu Ürün (${code})`, extra=null;
   if(p){
-    const n=p.nutriments||{}, clean=t=>(t||"").replace(/_/g,"").replace(/\s+/g," ").trim();
-    const ing=clean(p.ingredients_text_tr||p.ingredients_text||p.ingredients_text_en||p.ingredients_text_fr||p.ingredients_text_de||(Array.isArray(p.ingredients)?p.ingredients.map(i=>i.text).filter(Boolean).join(", "):""))||null;
-    extra={al:p.allergens_tags||[],tr:p.traces_tags||[],salt:+n.salt_100g||0,sugar:+n.sugar_100g||+n.sugars_100g||0};
+    const n=p.nutriments||{}, r=offIng(p);
+    extra={al:p.allergens_tags||[],tr:p.traces_tags||[],salt:+n.salt_100g||0,sugar:+n.sugar_100g||+n.sugars_100g||0,
+      note:r&&r.src==="tags"?"Bileşenler veritabanı etiketlerinden alındı (yaklaşık)":""};
     title=p.product_name_tr||p.product_name||p.product_name_en||title;
-    if(ing||extra.al.length||extra.tr.length) return result(title,ing,code,extra);
+    if(r) return result(title,r.text,code,extra);
   }
   T.pending={code,title,extra,fail};
   if(ocrCv) return openCrop(ocrCv,(p?"Ürün bulundu ama içindekiler kayıtlı değil":fail?"Ürün bilgisine ulaşılamadı":"Ürün veritabanında yok")+". İçindekiler yazısının üzerine dikdörtgen çiz; bu ürüne kaydedilecek.");
@@ -528,7 +543,7 @@ function result(title,ing,code,extra){
   const m=active(), text=ing||"";
   const det=(ing||extra)?analyze(text,extra):[];
   $("s3t").textContent=title;
-  $("s3m").textContent=(code?`Barkod: ${code} • `:"")+`Aktif Profil: ${m.name}`+(code&&!LOCAL_DB[code]&&getP(code)?" • Senin okuttuğun içerik (hatalıysa düzelt)":"");
+  $("s3m").textContent=(code?`Barkod: ${code} • `:"")+`Aktif Profil: ${m.name}`+(code&&!LOCAL_DB[code]&&getP(code)?" • Senin okuttuğun içerik (hatalıysa düzelt)":"")+(extra&&extra.note?" • "+extra.note:"");
   $("s3i").value=text;
   const am=text.match(/alerjen[^.]*\./i); $("s3al").textContent=am?am[0]:"";
   const b=$("s3b"), area=$("s3a"), cw=$("s3cw"), cl=$("s3c");
@@ -562,6 +577,10 @@ function result(title,ing,code,extra){
   if(!m.sens.length) h+=`<div class="ip" style="background:var(--ib)"><strong>Hassasiyet seçili değil.</strong> <em>Profil</em> menüsünden seçersen kişisel uyarılar da görünür.</div>`;
   if(fam.length) h+=`<div class="al warn"><div class="alt">Diğer aile üyeleri için dikkat</div>${fam.map(f=>`<div class="ln">• <strong>${esc(f.o.name)}:</strong> ${f.h.map(x=>esc(x.title)+(x.trace?" (iz)":"")).join(", ")}</div>`).join("")}</div>`;
   area.innerHTML=h;
+  if(!ing&&T.pending){
+    area.insertAdjacentHTML("beforeend",'<div class="ip" style="background:var(--ib)"><strong>İçindekiler metni bulunamadı.</strong> Yukarıdaki sonuç yalnızca veritabanındaki alerjen/besin bilgilerine dayanıyor ve eksik olabilir. Etiketi fotoğraflarsan metin okunur ve bu ürüne kaydedilir.</div><button type="button" class="bo" id="s3ph2">📷 İçindekileri Fotoğrafla</button>');
+    $("s3ph2").onclick=()=>{show("screen-2");$("photoIng").click();};
+  }
 
   let ch=det.map(d=>`<div class="cr"><strong>${esc(d.title)}</strong> <span style="color:var(--mu);font-size:.76rem">(${esc(d.hit)})</span><br>${esc(d.role)}</div>`).join("");
   const codes=[...new Set((fold(text).match(/\be\s?-?\d{3,4}[a-i]?\b/g)||[]).map(c=>c.replace(/[\s-]/g,"").toUpperCase()))];
