@@ -105,7 +105,8 @@ summary{font-size:.86rem;font-weight:800;cursor:pointer}
    <div class="row"><input type="tel" id="manual" inputmode="numeric" placeholder="Örn. 8690504..." maxlength="14"><button type="button" id="bMan" class="bs">Ara</button></div></div>
   <div class="fg" style="margin-bottom:0"><label class="fl">Canlı kamera açılmıyorsa telefonun kamerasıyla fotoğraf çek</label>
    <label class="bo" style="display:block;text-align:center;margin-bottom:8px">📷 Barkodu Fotoğrafla<input type="file" id="photoBar" accept="image/*" capture="environment" hidden></label>
-   <label class="bo" style="display:block;text-align:center">📷 İçindekileri Fotoğrafla<input type="file" id="photoIng" accept="image/*" capture="environment" hidden></label></div>
+   <label class="bo" style="display:block;text-align:center">📷 İçindekileri Fotoğrafla<input type="file" id="photoIng" accept="image/*" capture="environment" hidden></label>
+   <p class="sub" style="margin:8px 0 0">İçindekiler için yalnızca o yazıyı düz, yakın ve yansımasız çek; satırlar kadrajda baştan sona görünsün. Barkod varsa barkodu fotoğraflamak daha güvenilirdir.</p></div>
   <div id="strip" class="st hidden" role="status"></div>
  </div>
 </section>
@@ -412,11 +413,11 @@ $("bCap").onclick=async()=>{
   const c=$("cv"); c.width=v.videoWidth||1280; c.height=v.videoHeight||720; c.getContext("2d").drawImage(v,0,0,c.width,c.height);
   stopCam(); runOcr(c);
 };
-function loadPhoto(e,cb){
+function loadPhoto(e,cb,max=2000){
   const f=e.target.files&&e.target.files[0]; if(!f) return;
   const img=new Image(), url=URL.createObjectURL(f);
   img.onload=()=>{
-    const sc=Math.min(1,2000/Math.max(img.width,img.height)), c=$("cv");
+    const sc=Math.min(1,max/Math.max(img.width,img.height)), c=$("cv");
     c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc);
     c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); e.target.value=""; cb(c);
   };
@@ -432,22 +433,45 @@ async function decodeBarcode(canvas){
   }
   return null;
 }
-$("photoIng").onchange=e=>loadPhoto(e,runOcr);
+$("photoIng").onchange=e=>loadPhoto(e,runOcr,3200);
 $("photoBar").onchange=e=>loadPhoto(e,async c=>{
   status("Barkod aranıyor...","working");
   const code=await decodeBarcode(c);
   if(code) onCode(code.trim());
   else status("Fotoğraftan barkod okunamadı. Barkodu daha yakından, düz ve net çekmeyi dene ya da numarayı elle yaz.","error");
 });
+function prepOcr(src){
+  const c=document.createElement("canvas"); c.width=src.width; c.height=src.height;
+  const x=c.getContext("2d"); x.drawImage(src,0,0);
+  const im=x.getImageData(0,0,c.width,c.height), d=im.data, h=new Uint32Array(256);
+  for(let i=0;i<d.length;i+=4){const g=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)|0; d[i]=d[i+1]=d[i+2]=g; h[g]++;}
+  const tot=c.width*c.height; let lo=0,hi=255,acc=0;
+  for(let i=0;i<256;i++){acc+=h[i]; if(acc>tot*.02){lo=i;break;}}
+  acc=0; for(let i=255;i>=0;i--){acc+=h[i]; if(acc>tot*.02){hi=i;break;}}
+  const rg=Math.max(40,hi-lo);
+  for(let i=0;i<d.length;i+=4){const v=Math.max(0,Math.min(255,((d[i]-lo)*255/rg)|0)); d[i]=d[i+1]=d[i+2]=v;}
+  x.putImageData(im,0,0); return c;
+}
+function cutIngredients(t){
+  const f=fold(t), i=f.indexOf("icindekiler");
+  return i>=0?t.slice(i).trim():t;
+}
+const OCR_TIP="Etiket net okunamadı. İçindekiler yazısını düz karşıdan, yakından ve yansımasız çek; satırlar kadrajda baştan sona görünsün (kenarda kesilmesin). Şeffaf ambalajda ışığı yana al. Barkod varsa 'Barkodu Fotoğrafla' çok daha güvenilir sonuç verir.";
 async function runOcr(canvas){
   status("Metin okunuyor... (ilk seferde dil verisi indirilir)","working");
   try{
     if(!window.Tesseract) throw new Error("ocr");
     const w=await Tesseract.createWorker("tur+eng",1,{logger:m=>{if(m.status==="recognizing text") status("Metin okunuyor %"+Math.round(m.progress*100),"working");}});
-    const r=await w.recognize(canvas); await w.terminate();
-    const txt=((r&&r.data&&r.data.text)||"").replace(/\s+/g," ").trim();
+    const r=await w.recognize(prepOcr(canvas)); await w.terminate();
+    const raw=((r&&r.data&&r.data.text)||"").replace(/\s+/g," ").trim();
+    const words=(r.data.words||[]), good=words.filter(x=>x.confidence>70&&x.text.replace(/[^A-Za-zÇĞİÖŞÜçğıöşü]/g,"").length>2).length;
+    const conf=r.data.confidence||0;
     status("");
-    result("Kameradan Okunan Etiket",txt.length>10?txt:null,"",null);
+    if(conf<60||good<8||!/i[cç]indekiler/i.test(raw)&&good<15){
+      result("Kameradan Okunan Etiket",null,"",null);
+      $("s3i").value=raw;
+      $("s3a").innerHTML=`<div class="ip" style="background:var(--ib)">${esc(OCR_TIP)}<br><br>Okunan ham metin aşağıda; yanlışları düzeltip <em>Yeniden Analiz Et</em>'e basabilirsin.</div>`;
+    }else result("Kameradan Okunan Etiket",cutIngredients(raw),"",null);
   }catch(e){status("");result("Kameradan Okunan Etiket",null,"",null);}
 }
 
